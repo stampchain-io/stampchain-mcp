@@ -12,6 +12,10 @@ A Model Context Protocol (MCP) server for interacting with Bitcoin Stamps and
 SRC-20 token data via the Stampchain API. This server provides MCP-compatible
 clients with tools to query Bitcoin Stamps, collections, and SRC-20 tokens.
 
+<a href="https://glama.ai/mcp/servers/@stampchain-io/stampchain-mcp">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/@stampchain-io/stampchain-mcp/badge" alt="Stampchain Server MCP server" />
+</a>
+
 ## Features
 
 - **Bitcoin Stamps Tools**: Get stamp details, search stamps, and retrieve
