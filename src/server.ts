@@ -3,15 +3,15 @@
  * Integrates all components and manages server lifecycle
  */
 
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import type { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { ProtocolManager } from './protocol/index.js';
-import { ToolRegistry } from './tools/registry.js';
-import { StampchainClient } from './api/stampchain-client.js';
-import { createLogger, type Logger } from './utils/logger.js';
-import { globalPerformanceMonitor } from './utils/performance-monitor.js';
-import type { ServerConfig } from './config/index.js';
-import { EventEmitter } from 'events';
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import type { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { ProtocolManager } from "./protocol/index.js";
+import { ToolRegistry } from "./tools/registry.js";
+import { StampchainClient } from "./api/stampchain-client.js";
+import { createLogger, type Logger } from "./utils/logger.js";
+import { globalPerformanceMonitor } from "./utils/performance-monitor.js";
+import type { ServerConfig } from "./config/index.js";
+import { EventEmitter } from "events";
 
 export interface StampchainServerOptions {
   config: ServerConfig;
@@ -47,7 +47,7 @@ export interface ServerEvents {
   connection: (id: string) => void;
   disconnection: (id: string) => void;
   request: (method: string) => void;
-  'tool-execution': (toolName: string, success: boolean) => void;
+  "tool-execution": (toolName: string, success: boolean) => void;
 }
 
 /**
@@ -81,12 +81,13 @@ export class StampchainServer extends EventEmitter {
     this.config = options.config;
     this.logger =
       options.logger ||
-      createLogger('server', {
+      createLogger("server", {
         level: options.config.logging.level,
       });
 
     // Initialize or use provided components
-    this.toolRegistry = options.toolRegistry || new ToolRegistry(this.config.registry);
+    this.toolRegistry =
+      options.toolRegistry || new ToolRegistry(this.config.registry);
     this.apiClient = options.apiClient || new StampchainClient(this.config.api);
 
     // Create protocol manager
@@ -103,7 +104,7 @@ export class StampchainServer extends EventEmitter {
    * Initialize the server
    */
   async initialize(): Promise<void> {
-    this.logger.info('Initializing Stampchain MCP server', {
+    this.logger.info("Initializing Stampchain MCP server", {
       name: this.config.name,
       version: this.config.version,
     });
@@ -132,18 +133,18 @@ export class StampchainServer extends EventEmitter {
               complete: false,
             },
           },
-        }
+        },
       );
 
       // Setup protocol handlers using the protocol manager
       await this.protocolManager.setupHandlers(this.server);
 
-      this.logger.info('Server initialized successfully', {
+      this.logger.info("Server initialized successfully", {
         tools: this.toolRegistry.getStats().totalTools,
         categories: this.toolRegistry.getCategories(),
       });
     } catch (error) {
-      this.logger.error('Failed to initialize server', {
+      this.logger.error("Failed to initialize server", {
         error: error instanceof Error ? error.message : String(error),
       });
       throw error;
@@ -155,14 +156,14 @@ export class StampchainServer extends EventEmitter {
    */
   async start(transport: StdioServerTransport): Promise<void> {
     if (this.isRunning) {
-      throw new Error('Server is already running');
+      throw new Error("Server is already running");
     }
 
     if (!this.server) {
-      throw new Error('Server not initialized. Call initialize() first');
+      throw new Error("Server not initialized. Call initialize() first");
     }
 
-    this.logger.info('Starting server...');
+    this.logger.info("Starting server...");
 
     try {
       this.transport = transport;
@@ -176,18 +177,18 @@ export class StampchainServer extends EventEmitter {
       // Start performance monitoring intervals
       this.startPerformanceMonitoring();
 
-      this.logger.info('Server started successfully', {
-        transport: 'stdio',
+      this.logger.info("Server started successfully", {
+        transport: "stdio",
         pid: process.pid,
       });
 
-      this.emit('start');
+      this.emit("start");
     } catch (error) {
       this.isRunning = false;
-      this.logger.error('Failed to start server', {
+      this.logger.error("Failed to start server", {
         error: error instanceof Error ? error.message : String(error),
       });
-      this.emit('error', error as Error);
+      this.emit("error", error as Error);
       throw error;
     }
   }
@@ -197,11 +198,11 @@ export class StampchainServer extends EventEmitter {
    */
   async stop(): Promise<void> {
     if (!this.isRunning) {
-      this.logger.warn('Server is not running');
+      this.logger.warn("Server is not running");
       return;
     }
 
-    this.logger.info('Stopping server...');
+    this.logger.info("Stopping server...");
 
     try {
       // Shutdown protocol manager
@@ -214,17 +215,17 @@ export class StampchainServer extends EventEmitter {
 
       this.isRunning = false;
 
-      this.logger.info('Server stopped successfully', {
+      this.logger.info("Server stopped successfully", {
         uptime: this.getUptime(),
         totalRequests: this.stats.requests.total,
       });
 
-      this.emit('stop');
+      this.emit("stop");
     } catch (error) {
-      this.logger.error('Error during server shutdown', {
+      this.logger.error("Error during server shutdown", {
         error: error instanceof Error ? error.message : String(error),
       });
-      this.emit('error', error as Error);
+      this.emit("error", error as Error);
       throw error;
     }
   }
@@ -233,7 +234,7 @@ export class StampchainServer extends EventEmitter {
    * Restart the server
    */
   async restart(): Promise<void> {
-    this.logger.info('Restarting server...');
+    this.logger.info("Restarting server...");
 
     if (this.isRunning && this.transport) {
       await this.stop();
@@ -242,7 +243,7 @@ export class StampchainServer extends EventEmitter {
     if (this.transport) {
       await this.start(this.transport);
     } else {
-      throw new Error('No transport available for restart');
+      throw new Error("No transport available for restart");
     }
   }
 
@@ -316,21 +317,21 @@ export class StampchainServer extends EventEmitter {
    */
   private validateConfiguration(): void {
     if (!this.config.name) {
-      throw new Error('Server name is required');
+      throw new Error("Server name is required");
     }
 
     if (!this.config.version) {
-      throw new Error('Server version is required');
+      throw new Error("Server version is required");
     }
 
     if (!this.config.api.baseUrl) {
-      throw new Error('API base URL is required');
+      throw new Error("API base URL is required");
     }
 
     // Validate tool registry has tools
     const stats = this.toolRegistry.getStats();
     if (stats.totalTools === 0) {
-      this.logger.warn('No tools registered in the tool registry');
+      this.logger.warn("No tools registered in the tool registry");
     }
   }
 
@@ -355,21 +356,24 @@ export class StampchainServer extends EventEmitter {
     // Record server uptime every minute
     const uptimeInterval = setInterval(() => {
       if (this.isRunning) {
-        globalPerformanceMonitor.recordMetric('server_uptime', this.getUptime());
+        globalPerformanceMonitor.recordMetric(
+          "server_uptime",
+          this.getUptime(),
+        );
       }
     }, 60000);
 
     // Clear intervals on server stop
-    this.on('stop', () => {
+    this.on("stop", () => {
       clearInterval(memoryInterval);
       clearInterval(cpuInterval);
       clearInterval(uptimeInterval);
     });
 
-    this.logger.debug('Performance monitoring started', {
-      memoryInterval: '30s',
-      cpuInterval: '10s',
-      uptimeInterval: '60s',
+    this.logger.debug("Performance monitoring started", {
+      memoryInterval: "30s",
+      cpuInterval: "10s",
+      uptimeInterval: "60s",
     });
   }
 
@@ -378,34 +382,34 @@ export class StampchainServer extends EventEmitter {
    */
   private setupEventHandlers(): void {
     // Listen to protocol manager events
-    this.protocolManager.on('connection', (connectionId) => {
-      globalPerformanceMonitor.recordConnectionMetric('connect');
-      this.emit('connection', connectionId);
+    this.protocolManager.on("connection", (connectionId) => {
+      globalPerformanceMonitor.recordConnectionMetric("connect");
+      this.emit("connection", connectionId);
     });
 
-    this.protocolManager.on('disconnection', (connectionId) => {
-      globalPerformanceMonitor.recordConnectionMetric('disconnect');
-      this.emit('disconnection', connectionId);
+    this.protocolManager.on("disconnection", (connectionId) => {
+      globalPerformanceMonitor.recordConnectionMetric("disconnect");
+      this.emit("disconnection", connectionId);
     });
 
-    this.protocolManager.on('request', (method) => {
+    this.protocolManager.on("request", (method) => {
       this.stats.requests.total++;
-      this.emit('request', method);
+      this.emit("request", method);
     });
 
-    this.protocolManager.on('request-success', () => {
+    this.protocolManager.on("request-success", () => {
       this.stats.requests.successful++;
     });
 
-    this.protocolManager.on('request-error', () => {
+    this.protocolManager.on("request-error", () => {
       this.stats.requests.failed++;
     });
 
-    this.protocolManager.on('tool-execution', (toolName, success) => {
+    this.protocolManager.on("tool-execution", (toolName, success) => {
       if (success) {
         this.stats.tools.executions++;
       }
-      this.emit('tool-execution', toolName, success);
+      this.emit("tool-execution", toolName, success);
     });
   }
 
@@ -416,7 +420,10 @@ export class StampchainServer extends EventEmitter {
     return super.on(event, listener);
   }
 
-  emit<K extends keyof ServerEvents>(event: K, ...args: Parameters<ServerEvents[K]>): boolean {
+  emit<K extends keyof ServerEvents>(
+    event: K,
+    ...args: Parameters<ServerEvents[K]>
+  ): boolean {
     return super.emit(event, ...args);
   }
 }

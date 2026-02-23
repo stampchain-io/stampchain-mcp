@@ -3,7 +3,7 @@
  * Provides JSON-RPC 2.0 compliant error classes and utilities
  */
 
-import { logger } from './logger.js';
+import { logger } from "./logger.js";
 
 /**
  * JSON-RPC 2.0 Error Codes
@@ -32,19 +32,19 @@ export enum ErrorCode {
  * Error code descriptions for better debugging
  */
 const ERROR_DESCRIPTIONS: Record<ErrorCode, string> = {
-  [ErrorCode.PARSE_ERROR]: 'Invalid JSON was received by the server',
-  [ErrorCode.INVALID_REQUEST]: 'The JSON sent is not a valid Request object',
-  [ErrorCode.METHOD_NOT_FOUND]: 'The method does not exist / is not available',
-  [ErrorCode.INVALID_PARAMS]: 'Invalid method parameter(s)',
-  [ErrorCode.INTERNAL_ERROR]: 'Internal JSON-RPC error',
-  [ErrorCode.TOOL_EXECUTION_ERROR]: 'Error occurred during tool execution',
-  [ErrorCode.AUTHENTICATION_ERROR]: 'Authentication failed',
-  [ErrorCode.RATE_LIMIT_ERROR]: 'Rate limit exceeded',
-  [ErrorCode.RESOURCE_NOT_FOUND]: 'Requested resource not found',
-  [ErrorCode.VALIDATION_ERROR]: 'Validation error',
-  [ErrorCode.NETWORK_ERROR]: 'Network communication failed',
-  [ErrorCode.TIMEOUT_ERROR]: 'Request timeout exceeded',
-  [ErrorCode.STAMPCHAIN_API_ERROR]: 'Stampchain API returned an error',
+  [ErrorCode.PARSE_ERROR]: "Invalid JSON was received by the server",
+  [ErrorCode.INVALID_REQUEST]: "The JSON sent is not a valid Request object",
+  [ErrorCode.METHOD_NOT_FOUND]: "The method does not exist / is not available",
+  [ErrorCode.INVALID_PARAMS]: "Invalid method parameter(s)",
+  [ErrorCode.INTERNAL_ERROR]: "Internal JSON-RPC error",
+  [ErrorCode.TOOL_EXECUTION_ERROR]: "Error occurred during tool execution",
+  [ErrorCode.AUTHENTICATION_ERROR]: "Authentication failed",
+  [ErrorCode.RATE_LIMIT_ERROR]: "Rate limit exceeded",
+  [ErrorCode.RESOURCE_NOT_FOUND]: "Requested resource not found",
+  [ErrorCode.VALIDATION_ERROR]: "Validation error",
+  [ErrorCode.NETWORK_ERROR]: "Network communication failed",
+  [ErrorCode.TIMEOUT_ERROR]: "Request timeout exceeded",
+  [ErrorCode.STAMPCHAIN_API_ERROR]: "Stampchain API returned an error",
 };
 
 /**
@@ -88,7 +88,9 @@ export class MCPError extends Error {
       name: this.name,
       timestamp: this.timestamp,
       ...(this.data ? { data: this.data } : {}),
-      ...(process.env.NODE_ENV === 'development' && this.stack ? { stack: this.stack } : {}),
+      ...(process.env.NODE_ENV === "development" && this.stack
+        ? { stack: this.stack }
+        : {}),
     };
 
     logger.error(`${this.name}: ${this.message}`, logData);
@@ -111,7 +113,7 @@ export class MCPError extends Error {
    * @returns Error code description
    */
   public getCodeDescription(): string {
-    return ERROR_DESCRIPTIONS[this.code] || 'Unknown error';
+    return ERROR_DESCRIPTIONS[this.code] || "Unknown error";
   }
 }
 
@@ -126,7 +128,9 @@ export class MCPError extends Error {
  */
 export class ToolNotFoundError extends MCPError {
   constructor(toolName: string) {
-    super(`Tool not found: ${toolName}`, ErrorCode.METHOD_NOT_FOUND, { toolName });
+    super(`Tool not found: ${toolName}`, ErrorCode.METHOD_NOT_FOUND, {
+      toolName,
+    });
   }
 }
 
@@ -141,7 +145,11 @@ export class ToolNotFoundError extends MCPError {
  */
 export class InvalidParametersError extends MCPError {
   constructor(message: string, invalidParams?: string[]) {
-    super(message, ErrorCode.INVALID_PARAMS, invalidParams ? { invalidParams } : undefined);
+    super(
+      message,
+      ErrorCode.INVALID_PARAMS,
+      invalidParams ? { invalidParams } : undefined,
+    );
   }
 }
 
@@ -162,7 +170,9 @@ export class ToolExecutionError extends MCPError {
       errorData.originalError = {
         name: originalError.name,
         message: originalError.message,
-        ...(process.env.NODE_ENV === 'development' ? { stack: originalError.stack } : {}),
+        ...(process.env.NODE_ENV === "development"
+          ? { stack: originalError.stack }
+          : {}),
       };
     } else if (originalError !== undefined) {
       errorData.originalError = originalError;
@@ -212,7 +222,7 @@ export class InternalError extends MCPError {
  * ```
  */
 export class AuthenticationError extends MCPError {
-  constructor(message: string = 'Authentication failed') {
+  constructor(message: string = "Authentication failed") {
     super(message, ErrorCode.AUTHENTICATION_ERROR);
   }
 }
@@ -236,7 +246,7 @@ export class RateLimitError extends MCPError {
       data.limit = limit;
     }
 
-    super('Rate limit exceeded', ErrorCode.RATE_LIMIT_ERROR, data);
+    super("Rate limit exceeded", ErrorCode.RATE_LIMIT_ERROR, data);
   }
 }
 
@@ -251,10 +261,14 @@ export class RateLimitError extends MCPError {
  */
 export class ResourceNotFoundError extends MCPError {
   constructor(resourceType: string, resourceId: string) {
-    super(`${resourceType} not found: ${resourceId}`, ErrorCode.RESOURCE_NOT_FOUND, {
-      resourceType,
-      resourceId,
-    });
+    super(
+      `${resourceType} not found: ${resourceId}`,
+      ErrorCode.RESOURCE_NOT_FOUND,
+      {
+        resourceType,
+        resourceId,
+      },
+    );
   }
 }
 
@@ -290,7 +304,7 @@ export function toolNotFound(toolName: string): ToolNotFoundError {
  */
 export function invalidParameters(
   message: string,
-  invalidParams?: string[]
+  invalidParams?: string[],
 ): InvalidParametersError {
   return new InvalidParametersError(message, invalidParams);
 }
@@ -305,7 +319,7 @@ export function invalidParameters(
 export function toolExecutionError(
   message: string,
   toolName: string,
-  originalError?: unknown
+  originalError?: unknown,
 ): ToolExecutionError {
   return new ToolExecutionError(message, toolName, originalError);
 }
@@ -316,7 +330,10 @@ export function toolExecutionError(
  * @param details - Optional additional details
  * @returns ProtocolError instance
  */
-export function protocolError(message: string, details?: unknown): ProtocolError {
+export function protocolError(
+  message: string,
+  details?: unknown,
+): ProtocolError {
   return new ProtocolError(message, details);
 }
 
@@ -326,7 +343,10 @@ export function protocolError(message: string, details?: unknown): ProtocolError
  * @param details - Optional additional details
  * @returns InternalError instance
  */
-export function internalError(message: string, details?: unknown): InternalError {
+export function internalError(
+  message: string,
+  details?: unknown,
+): InternalError {
   return new InternalError(message, details);
 }
 
@@ -345,7 +365,10 @@ export function authenticationError(message?: string): AuthenticationError {
  * @param limit - Optional rate limit that was exceeded
  * @returns RateLimitError instance
  */
-export function rateLimitError(retryAfterSeconds?: number, limit?: number): RateLimitError {
+export function rateLimitError(
+  retryAfterSeconds?: number,
+  limit?: number,
+): RateLimitError {
   return new RateLimitError(retryAfterSeconds, limit);
 }
 
@@ -355,7 +378,10 @@ export function rateLimitError(retryAfterSeconds?: number, limit?: number): Rate
  * @param resourceId - ID of the resource that was not found
  * @returns ResourceNotFoundError instance
  */
-export function resourceNotFound(resourceType: string, resourceId: string): ResourceNotFoundError {
+export function resourceNotFound(
+  resourceType: string,
+  resourceId: string,
+): ResourceNotFoundError {
   return new ResourceNotFoundError(resourceType, resourceId);
 }
 
@@ -400,7 +426,11 @@ export class TimeoutError extends MCPError {
       errorData.endpoint = endpoint;
     }
 
-    super(`Request timeout after ${timeoutMs}ms`, ErrorCode.TIMEOUT_ERROR, errorData);
+    super(
+      `Request timeout after ${timeoutMs}ms`,
+      ErrorCode.TIMEOUT_ERROR,
+      errorData,
+    );
   }
 }
 
@@ -414,7 +444,12 @@ export class TimeoutError extends MCPError {
  * ```
  */
 export class StampchainAPIError extends MCPError {
-  constructor(message: string, statusCode?: number, endpoint?: string, responseData?: unknown) {
+  constructor(
+    message: string,
+    statusCode?: number,
+    endpoint?: string,
+    responseData?: unknown,
+  ) {
     const errorData: Record<string, unknown> = {};
     if (statusCode !== undefined) {
       errorData.statusCode = statusCode;
@@ -438,7 +473,7 @@ export class StampchainAPIError extends MCPError {
  */
 export function validationError(
   message: string,
-  validationErrors?: Record<string, unknown>
+  validationErrors?: Record<string, unknown>,
 ): ValidationError {
   return new ValidationError(message, validationErrors);
 }
@@ -453,7 +488,7 @@ export function validationError(
 export function networkError(
   message: string,
   networkCode?: string,
-  details?: unknown
+  details?: unknown,
 ): NetworkError {
   return new NetworkError(message, networkCode, details);
 }
@@ -464,7 +499,10 @@ export function networkError(
  * @param endpoint - Optional endpoint that timed out
  * @returns TimeoutError instance
  */
-export function timeoutError(timeoutMs: number, endpoint?: string): TimeoutError {
+export function timeoutError(
+  timeoutMs: number,
+  endpoint?: string,
+): TimeoutError {
   return new TimeoutError(timeoutMs, endpoint);
 }
 
@@ -480,7 +518,7 @@ export function stampchainAPIError(
   message: string,
   statusCode?: number,
   endpoint?: string,
-  responseData?: unknown
+  responseData?: unknown,
 ): StampchainAPIError {
   return new StampchainAPIError(message, statusCode, endpoint, responseData);
 }
@@ -502,7 +540,7 @@ export function isMCPError(error: unknown): error is MCPError {
  */
 export function wrapError(
   error: unknown,
-  defaultMessage: string = 'An unknown error occurred'
+  defaultMessage: string = "An unknown error occurred",
 ): MCPError {
   if (isMCPError(error)) {
     return error;
@@ -511,7 +549,7 @@ export function wrapError(
   if (error instanceof Error) {
     return new InternalError(error.message, {
       originalError: error.name,
-      ...(process.env.NODE_ENV === 'development' ? { stack: error.stack } : {}),
+      ...(process.env.NODE_ENV === "development" ? { stack: error.stack } : {}),
     });
   }
 
@@ -526,16 +564,16 @@ export function wrapError(
  */
 export function createErrorResponse(
   id: string | number | null,
-  error: unknown
+  error: unknown,
 ): {
-  jsonrpc: '2.0';
+  jsonrpc: "2.0";
   id: string | number | null;
   error: JsonRpcError;
 } {
   const mcpError = isMCPError(error) ? error : wrapError(error);
 
   return {
-    jsonrpc: '2.0',
+    jsonrpc: "2.0",
     id,
     error: mcpError.toJSON(),
   };

@@ -3,12 +3,16 @@
  * Manages registration, discovery, and validation of MCP tools
  */
 
-import type { ITool } from '../interfaces/tool.js';
-import { isTool } from '../interfaces/tool.js';
-import { createLogger, ToolNotFoundError, InvalidParametersError } from '../utils/index.js';
-import type { Tool as MCPTool } from '@modelcontextprotocol/sdk/types.js';
+import type { ITool } from "../interfaces/tool.js";
+import { isTool } from "../interfaces/tool.js";
+import {
+  createLogger,
+  ToolNotFoundError,
+  InvalidParametersError,
+} from "../utils/index.js";
+import type { Tool as MCPTool } from "@modelcontextprotocol/sdk/types.js";
 
-const logger = createLogger('tool-registry');
+const logger = createLogger("tool-registry");
 
 /**
  * Tool metadata stored in the registry
@@ -45,7 +49,7 @@ export class ToolRegistry {
       ...options,
     };
 
-    logger.info('Tool registry initialized', { options: this.options });
+    logger.info("Tool registry initialized", { options: this.options });
   }
 
   /**
@@ -57,28 +61,36 @@ export class ToolRegistry {
    */
   public register(
     tool: ITool,
-    options?: { version?: string; category?: string; force?: boolean }
+    options?: { version?: string; category?: string; force?: boolean },
   ): string {
-    const { version = '1.0.0', category, force = false } = options || {};
+    const { version = "1.0.0", category, force = false } = options || {};
 
     // Validate tool implementation
     if (this.options.validateOnRegister && !isTool(tool)) {
-      throw new InvalidParametersError('Invalid tool implementation', [
-        `Tool: ${(tool as any)?.name || 'unknown'}`,
+      throw new InvalidParametersError("Invalid tool implementation", [
+        `Tool: ${(tool as any)?.name || "unknown"}`,
       ]);
     }
 
     // Check for duplicate names
-    if (!this.options.allowDuplicateNames && this.tools.has(tool.name) && !force) {
-      throw new InvalidParametersError(`Tool with name '${tool.name}' already registered`, [
-        `Tool: ${tool.name}`,
-      ]);
+    if (
+      !this.options.allowDuplicateNames &&
+      this.tools.has(tool.name) &&
+      !force
+    ) {
+      throw new InvalidParametersError(
+        `Tool with name '${tool.name}' already registered`,
+        [`Tool: ${tool.name}`],
+      );
     }
 
     // Check max tools limit
-    if (this.tools.size >= this.options.maxTools && !this.tools.has(tool.name)) {
+    if (
+      this.tools.size >= this.options.maxTools &&
+      !this.tools.has(tool.name)
+    ) {
       throw new InvalidParametersError(
-        `Maximum number of tools (${this.options.maxTools}) reached`
+        `Maximum number of tools (${this.options.maxTools}) reached`,
       );
     }
 
@@ -98,7 +110,7 @@ export class ToolRegistry {
       this.toolsByCategory.get(category)!.add(tool.name);
     }
 
-    logger.info('Tool registered', {
+    logger.info("Tool registered", {
       name: tool.name,
       version,
       category,
@@ -116,7 +128,7 @@ export class ToolRegistry {
    */
   public registerMany(
     tools: ITool[],
-    options?: { version?: string; category?: string; force?: boolean }
+    options?: { version?: string; category?: string; force?: boolean },
   ): string[] {
     const registered: string[] = [];
 
@@ -125,7 +137,7 @@ export class ToolRegistry {
         const name = this.register(tool, options);
         registered.push(name);
       } catch (error) {
-        logger.error('Failed to register tool', {
+        logger.error("Failed to register tool", {
           toolName: tool.name,
           error: error instanceof Error ? error.message : String(error),
         });
@@ -151,7 +163,7 @@ export class ToolRegistry {
         }
       }
 
-      logger.info('Tool unregistered', { name });
+      logger.info("Tool unregistered", { name });
     }
 
     return removed;
@@ -209,7 +221,7 @@ export class ToolRegistry {
     }
 
     registered.enabled = enabled;
-    logger.info('Tool state changed', { name, enabled });
+    logger.info("Tool state changed", { name, enabled });
 
     return true;
   }
@@ -251,7 +263,12 @@ export class ToolRegistry {
     enabled?: boolean;
     category?: string;
     includeMetadata?: boolean;
-  }): Array<{ name: string; description: string; tool?: ITool; metadata?: RegisteredTool }> {
+  }): Array<{
+    name: string;
+    description: string;
+    tool?: ITool;
+    metadata?: RegisteredTool;
+  }> {
     const { enabled, category, includeMetadata = false } = options || {};
 
     let toolNames = Array.from(this.tools.keys());
@@ -293,14 +310,16 @@ export class ToolRegistry {
    * @returns Array of tools in MCP format
    */
   public getMCPTools(includeDisabled: boolean = false): MCPTool[] {
-    return this.list({ enabled: includeDisabled ? undefined : true }).map(({ name }) => {
-      const registered = this.tools.get(name)!;
-      return {
-        name: registered.tool.name,
-        description: registered.tool.description,
-        inputSchema: registered.tool.inputSchema,
-      };
-    });
+    return this.list({ enabled: includeDisabled ? undefined : true }).map(
+      ({ name }) => {
+        const registered = this.tools.get(name)!;
+        return {
+          name: registered.tool.name,
+          description: registered.tool.description,
+          inputSchema: registered.tool.inputSchema,
+        };
+      },
+    );
   }
 
   /**
@@ -327,7 +346,7 @@ export class ToolRegistry {
   public clear(): void {
     this.tools.clear();
     this.toolsByCategory.clear();
-    logger.info('Tool registry cleared');
+    logger.info("Tool registry cleared");
   }
 
   /**
@@ -417,7 +436,11 @@ export class ToolRegistry {
     for (const [name, registered] of this.tools) {
       try {
         if (!isTool(registered.tool)) {
-          results.push({ name, valid: false, error: 'Invalid tool implementation' });
+          results.push({
+            name,
+            valid: false,
+            error: "Invalid tool implementation",
+          });
         } else {
           results.push({ name, valid: true });
         }
@@ -425,7 +448,7 @@ export class ToolRegistry {
         results.push({
           name,
           valid: false,
-          error: error instanceof Error ? error.message : 'Unknown error',
+          error: error instanceof Error ? error.message : "Unknown error",
         });
       }
     }
@@ -442,7 +465,10 @@ export const globalRegistry = new ToolRegistry();
 /**
  * Decorator for automatically registering tools
  */
-export function RegisterTool(options?: { version?: string; category?: string }) {
+export function RegisterTool(options?: {
+  version?: string;
+  category?: string;
+}) {
   return function (target: any) {
     // Register the tool when the class is defined
     const instance = new target();

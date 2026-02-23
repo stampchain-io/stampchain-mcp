@@ -3,10 +3,10 @@
  * Provides consistent error context structure across all tools
  */
 
-import { createLogger } from './logger.js';
-import type { ToolContext } from '../interfaces/tool.js';
+import { createLogger } from "./logger.js";
+import type { ToolContext } from "../interfaces/tool.js";
 
-const logger = createLogger('ErrorContext');
+const logger = createLogger("ErrorContext");
 
 /**
  * Standard error context interface
@@ -25,7 +25,7 @@ export interface StandardErrorContext {
   /** Error timestamp */
   timestamp: string;
   /** Error severity level */
-  severity: 'low' | 'medium' | 'high' | 'critical';
+  severity: "low" | "medium" | "high" | "critical";
   /** Whether this error should be retried */
   retryable: boolean;
 }
@@ -41,7 +41,7 @@ export class ErrorContextBuilder {
       toolName,
       operation,
       timestamp: new Date().toISOString(),
-      severity: 'medium',
+      severity: "medium",
       retryable: false,
     };
   }
@@ -73,7 +73,7 @@ export class ErrorContextBuilder {
   /**
    * Sets the error severity
    */
-  public withSeverity(severity: StandardErrorContext['severity']): this {
+  public withSeverity(severity: StandardErrorContext["severity"]): this {
     this.context.severity = severity;
     return this;
   }
@@ -96,16 +96,26 @@ export class ErrorContextBuilder {
   /**
    * Sanitizes parameters to remove sensitive data
    */
-  private sanitizeParameters(params: Record<string, unknown>): Record<string, unknown> {
-    const sensitiveKeys = ['password', 'token', 'key', 'secret', 'auth', 'credential', 'api_key'];
+  private sanitizeParameters(
+    params: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const sensitiveKeys = [
+      "password",
+      "token",
+      "key",
+      "secret",
+      "auth",
+      "credential",
+      "api_key",
+    ];
     const sanitized: Record<string, unknown> = {};
 
     for (const [key, value] of Object.entries(params)) {
       const keyLower = key.toLowerCase();
       if (sensitiveKeys.some((sensitive) => keyLower.includes(sensitive))) {
-        sanitized[key] = '[REDACTED]';
-      } else if (typeof value === 'object' && value !== null) {
-        sanitized[key] = '[OBJECT]'; // Avoid deep serialization in error context
+        sanitized[key] = "[REDACTED]";
+      } else if (typeof value === "object" && value !== null) {
+        sanitized[key] = "[OBJECT]"; // Avoid deep serialization in error context
       } else {
         sanitized[key] = value;
       }
@@ -118,7 +128,10 @@ export class ErrorContextBuilder {
 /**
  * Creates a standardized error context
  */
-export function createErrorContext(toolName: string, operation: string): ErrorContextBuilder {
+export function createErrorContext(
+  toolName: string,
+  operation: string,
+): ErrorContextBuilder {
   return new ErrorContextBuilder(toolName, operation);
 }
 
@@ -140,15 +153,15 @@ export interface MCPErrorContext extends StandardErrorContext {
 export function createMCPErrorContext(
   toolName: string,
   operation: string,
-  toolContext?: ToolContext
+  toolContext?: ToolContext,
 ): ErrorContextBuilder & { withMCPContext: () => ErrorContextBuilder } {
   const builder = new ErrorContextBuilder(toolName, operation);
 
   // Add MCP context if available
   if (toolContext) {
-    const mcpContext: MCPErrorContext['mcpContext'] = {
+    const mcpContext: MCPErrorContext["mcpContext"] = {
       hasLogger: !!toolContext.logger,
-      logLevel: toolContext.logger ? 'available' : 'unavailable',
+      logLevel: toolContext.logger ? "available" : "unavailable",
     };
 
     builder.withContextData({ mcpContext });
@@ -167,8 +180,8 @@ export const ErrorContextPatterns = {
    * Pattern for validation errors
    */
   validation: (toolName: string, invalidParams: string[]) =>
-    createErrorContext(toolName, 'parameter_validation')
-      .withSeverity('low')
+    createErrorContext(toolName, "parameter_validation")
+      .withSeverity("low")
       .withContextData({ invalidParams })
       .asRetryable(false),
 
@@ -176,8 +189,8 @@ export const ErrorContextPatterns = {
    * Pattern for API call errors
    */
   apiCall: (toolName: string, endpoint: string, statusCode?: number) =>
-    createErrorContext(toolName, 'api_call')
-      .withSeverity(statusCode && statusCode >= 500 ? 'high' : 'medium')
+    createErrorContext(toolName, "api_call")
+      .withSeverity(statusCode && statusCode >= 500 ? "high" : "medium")
       .withContextData({ endpoint, statusCode })
       .asRetryable(statusCode ? statusCode >= 500 || statusCode === 429 : true),
 
@@ -185,20 +198,24 @@ export const ErrorContextPatterns = {
    * Pattern for network errors
    */
   network: (toolName: string, operation: string) =>
-    createErrorContext(toolName, operation).withSeverity('high').asRetryable(true),
+    createErrorContext(toolName, operation)
+      .withSeverity("high")
+      .asRetryable(true),
 
   /**
    * Pattern for internal processing errors
    */
   internal: (toolName: string, operation: string) =>
-    createErrorContext(toolName, operation).withSeverity('critical').asRetryable(false),
+    createErrorContext(toolName, operation)
+      .withSeverity("critical")
+      .asRetryable(false),
 
   /**
    * Pattern for resource not found errors
    */
   notFound: (toolName: string, resourceType: string, resourceId: string) =>
-    createErrorContext(toolName, 'resource_lookup')
-      .withSeverity('low')
+    createErrorContext(toolName, "resource_lookup")
+      .withSeverity("low")
       .withContextData({ resourceType, resourceId })
       .asRetryable(false),
 
@@ -207,7 +224,7 @@ export const ErrorContextPatterns = {
    */
   timeout: (toolName: string, operation: string, timeoutMs: number) =>
     createErrorContext(toolName, operation)
-      .withSeverity('medium')
+      .withSeverity("medium")
       .withContextData({ timeoutMs })
       .asRetryable(true),
 };
@@ -215,19 +232,25 @@ export const ErrorContextPatterns = {
 /**
  * Logs error context in a standardized format
  */
-export function logErrorContext(context: StandardErrorContext, error: Error): void {
+export function logErrorContext(
+  context: StandardErrorContext,
+  error: Error,
+): void {
   logger.error(`${context.toolName} error in ${context.operation}`, {
     errorContext: context,
     errorMessage: error.message,
     errorName: error.constructor.name,
-    ...(process.env.NODE_ENV === 'development' ? { stack: error.stack } : {}),
+    ...(process.env.NODE_ENV === "development" ? { stack: error.stack } : {}),
   });
 }
 
 /**
  * Creates a standardized error message with context
  */
-export function formatErrorWithContext(error: Error, context: StandardErrorContext): string {
+export function formatErrorWithContext(
+  error: Error,
+  context: StandardErrorContext,
+): string {
   const baseMessage = `${context.toolName} failed during ${context.operation}: ${error.message}`;
 
   if (context.retryable) {

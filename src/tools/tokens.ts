@@ -3,19 +3,19 @@
  * These tools provide access to SRC-20 token information
  */
 
-import type { z } from 'zod';
-import type { Tool as MCPTool } from '@modelcontextprotocol/sdk/types.js';
-import type { ToolResponse, ToolContext } from '../interfaces/tool.js';
-import { textResponse, multiResponse, BaseTool } from '../interfaces/tool.js';
-import { ToolExecutionError, ValidationError } from '../utils/errors.js';
-import { StampchainClient } from '../api/stampchain-client.js';
+import type { z } from "zod";
+import type { Tool as MCPTool } from "@modelcontextprotocol/sdk/types.js";
+import type { ToolResponse, ToolContext } from "../interfaces/tool.js";
+import { textResponse, multiResponse, BaseTool } from "../interfaces/tool.js";
+import { ToolExecutionError, ValidationError } from "../utils/errors.js";
+import { StampchainClient } from "../api/stampchain-client.js";
 import {
   GetTokenInfoParamsSchema,
   SearchTokensParamsSchema,
   type GetTokenInfoParams,
   type SearchTokensParams,
-} from '../schemas/tokens.js';
-import { formatToken, tokenToJSON, createTable } from '../utils/formatters.js';
+} from "../schemas/tokens.js";
+import { formatToken, tokenToJSON, createTable } from "../utils/formatters.js";
 
 /**
  * Tool for retrieving SRC-20 token information
@@ -24,39 +24,39 @@ export class GetTokenInfoTool extends BaseTool<
   z.input<typeof GetTokenInfoParamsSchema>,
   GetTokenInfoParams
 > {
-  public readonly name = 'get_token_info';
+  public readonly name = "get_token_info";
 
   public readonly description =
-    'Retrieve detailed information about a specific SRC-20 token by its ticker symbol';
+    "Retrieve detailed information about a specific SRC-20 token by its ticker symbol";
 
-  public readonly inputSchema: MCPTool['inputSchema'] = {
-    type: 'object',
+  public readonly inputSchema: MCPTool["inputSchema"] = {
+    type: "object",
     properties: {
       tick: {
-        type: 'string',
-        description: 'The ticker symbol of the SRC-20 token',
+        type: "string",
+        description: "The ticker symbol of the SRC-20 token",
       },
       include_holders: {
-        type: 'boolean',
-        description: 'Whether to include holder statistics',
+        type: "boolean",
+        description: "Whether to include holder statistics",
         default: false,
       },
       include_transfers: {
-        type: 'boolean',
-        description: 'Whether to include recent transfer data',
+        type: "boolean",
+        description: "Whether to include recent transfer data",
         default: false,
       },
     },
-    required: ['tick'],
+    required: ["tick"],
   };
 
   public readonly schema = GetTokenInfoParamsSchema;
 
   public readonly metadata = {
-    version: '1.0.0',
-    tags: ['tokens', 'src20', 'query'],
+    version: "1.0.0",
+    tags: ["tokens", "src20", "query"],
     requiresNetwork: true,
-    apiDependencies: ['stampchain'],
+    apiDependencies: ["stampchain"],
   };
 
   private apiClient: StampchainClient;
@@ -66,9 +66,12 @@ export class GetTokenInfoTool extends BaseTool<
     this.apiClient = apiClient || new StampchainClient();
   }
 
-  public async execute(params: GetTokenInfoParams, context?: ToolContext): Promise<ToolResponse> {
+  public async execute(
+    params: GetTokenInfoParams,
+    context?: ToolContext,
+  ): Promise<ToolResponse> {
     try {
-      context?.logger?.info('Executing get_token_info tool', { params });
+      context?.logger?.info("Executing get_token_info tool", { params });
 
       // Validate parameters
       const validatedParams = this.validateParams(params);
@@ -84,7 +87,7 @@ export class GetTokenInfoTool extends BaseTool<
         throw new ToolExecutionError(
           `Token with ticker ${validatedParams.tick} not found`,
           this.name,
-          { tick: validatedParams.tick }
+          { tick: validatedParams.tick },
         );
       }
 
@@ -95,19 +98,19 @@ export class GetTokenInfoTool extends BaseTool<
         throw new ToolExecutionError(
           `Token with ticker ${validatedParams.tick} not found (found ${token.tick} instead)`,
           this.name,
-          { requestedTick: validatedParams.tick, foundTick: token.tick }
+          { requestedTick: validatedParams.tick, foundTick: token.tick },
         );
       }
 
       const contents = [];
 
       // Add formatted token info
-      contents.push({ type: 'text' as const, text: formatToken(token) });
+      contents.push({ type: "text" as const, text: formatToken(token) });
 
       // Add deployment information
       const stats = [
-        '\nDeployment Information:',
-        '---',
+        "\nDeployment Information:",
+        "---",
         `Block Index: ${token.block_index}`,
         `Block Time: ${new Date(token.block_time).toLocaleString()}`,
         `Transaction Hash: ${token.tx_hash}`,
@@ -119,13 +122,16 @@ export class GetTokenInfoTool extends BaseTool<
         stats.push(`Creator: ${token.creator}`);
       }
 
-      contents.push({ type: 'text' as const, text: stats.join('\n') });
+      contents.push({ type: "text" as const, text: stats.join("\n") });
 
       // Note about additional data
-      if (validatedParams.include_holders || validatedParams.include_transfers) {
+      if (
+        validatedParams.include_holders ||
+        validatedParams.include_transfers
+      ) {
         contents.push({
-          type: 'text' as const,
-          text: '\nNote: Detailed holder and transfer data requires additional API endpoints that may not be available in the current implementation.',
+          type: "text" as const,
+          text: "\nNote: Detailed holder and transfer data requires additional API endpoints that may not be available in the current implementation.",
         });
       }
 
@@ -134,7 +140,7 @@ export class GetTokenInfoTool extends BaseTool<
 
       return multiResponse(...contents);
     } catch (error) {
-      context?.logger?.error('Error executing get_token_info tool', { error });
+      context?.logger?.error("Error executing get_token_info tool", { error });
 
       if (error instanceof ValidationError) {
         throw error;
@@ -144,7 +150,11 @@ export class GetTokenInfoTool extends BaseTool<
         throw error;
       }
 
-      throw new ToolExecutionError('Failed to retrieve token information', this.name, error);
+      throw new ToolExecutionError(
+        "Failed to retrieve token information",
+        this.name,
+        error,
+      );
     }
   }
 }
@@ -156,53 +166,55 @@ export class SearchTokensTool extends BaseTool<
   z.input<typeof SearchTokensParamsSchema>,
   SearchTokensParams
 > {
-  public readonly name = 'search_tokens';
+  public readonly name = "search_tokens";
 
-  public readonly description = 'Search for SRC-20 tokens with various filtering criteria';
+  public readonly description =
+    "Search for SRC-20 tokens with various filtering criteria";
 
-  public readonly inputSchema: MCPTool['inputSchema'] = {
-    type: 'object',
+  public readonly inputSchema: MCPTool["inputSchema"] = {
+    type: "object",
     properties: {
       query: {
-        type: 'string',
-        description: 'Search query for token ticker',
+        type: "string",
+        description: "Search query for token ticker",
       },
       deployer: {
-        type: 'string',
-        description: 'Filter by deployer address',
+        type: "string",
+        description: "Filter by deployer address",
       },
       min_holders: {
-        type: 'number',
-        description: 'Minimum number of holders',
+        type: "number",
+        description: "Minimum number of holders",
         minimum: 0,
       },
       min_percent_minted: {
-        type: 'number',
-        description: 'Minimum percent minted',
+        type: "number",
+        description: "Minimum percent minted",
         minimum: 0,
         maximum: 100,
       },
       sort_by: {
-        type: 'string',
-        enum: ['deploy_timestamp', 'holders', 'percent_minted'],
-        description: 'Sort field (Note: only deploy_timestamp is supported by the API)',
-        default: 'deploy_timestamp',
+        type: "string",
+        enum: ["deploy_timestamp", "holders", "percent_minted"],
+        description:
+          "Sort field (Note: only deploy_timestamp is supported by the API)",
+        default: "deploy_timestamp",
       },
       sort_order: {
-        type: 'string',
-        enum: ['ASC', 'DESC'],
-        description: 'Sort order',
-        default: 'DESC',
+        type: "string",
+        enum: ["ASC", "DESC"],
+        description: "Sort order",
+        default: "DESC",
       },
       page: {
-        type: 'number',
-        description: 'Page number',
+        type: "number",
+        description: "Page number",
         minimum: 1,
         default: 1,
       },
       page_size: {
-        type: 'number',
-        description: 'Items per page',
+        type: "number",
+        description: "Items per page",
         minimum: 1,
         maximum: 100,
         default: 20,
@@ -214,10 +226,10 @@ export class SearchTokensTool extends BaseTool<
   public readonly schema = SearchTokensParamsSchema;
 
   public readonly metadata = {
-    version: '1.0.0',
-    tags: ['tokens', 'src20', 'search', 'query'],
+    version: "1.0.0",
+    tags: ["tokens", "src20", "search", "query"],
     requiresNetwork: true,
-    apiDependencies: ['stampchain'],
+    apiDependencies: ["stampchain"],
   };
 
   private apiClient: StampchainClient;
@@ -227,9 +239,12 @@ export class SearchTokensTool extends BaseTool<
     this.apiClient = apiClient || new StampchainClient();
   }
 
-  public async execute(params: SearchTokensParams, context?: ToolContext): Promise<ToolResponse> {
+  public async execute(
+    params: SearchTokensParams,
+    context?: ToolContext,
+  ): Promise<ToolResponse> {
     try {
-      context?.logger?.info('Executing search_tokens tool', { params });
+      context?.logger?.info("Executing search_tokens tool", { params });
 
       // Validate parameters
       const validatedParams = this.validateParams(params);
@@ -255,7 +270,7 @@ export class SearchTokensTool extends BaseTool<
       const searchResponse = await this.apiClient.searchTokens(queryParams);
 
       if (!searchResponse || searchResponse.length === 0) {
-        return textResponse('No tokens found matching the search criteria');
+        return textResponse("No tokens found matching the search criteria");
       }
 
       // Note: searchTokens returns TokenResponse[] directly
@@ -274,26 +289,27 @@ export class SearchTokensTool extends BaseTool<
 
       // Create summary
       const lines = [`Found ${filteredTokens.length} tokens`];
-      lines.push('---');
+      lines.push("---");
 
       // Create table view
       const tokenTable = createTable(filteredTokens, [
-        { key: 'tick', label: 'Ticker' },
-        { key: 'max', label: 'Max Supply' },
-        { key: 'lim', label: 'Mint Limit' },
-        { key: 'deci', label: 'Decimals' },
+        { key: "tick", label: "Ticker" },
+        { key: "max", label: "Max Supply" },
+        { key: "lim", label: "Mint Limit" },
+        { key: "deci", label: "Decimals" },
         {
-          key: 'creator',
-          label: 'Creator',
-          format: (v: unknown) => (typeof v === 'string' ? v.substring(0, 8) + '...' : String(v)),
+          key: "creator",
+          label: "Creator",
+          format: (v: unknown) =>
+            typeof v === "string" ? v.substring(0, 8) + "..." : String(v),
         },
       ]);
 
       lines.push(tokenTable);
 
       // Add detailed view for top tokens
-      lines.push('\n\nDetailed View (Top 5):');
-      lines.push('---');
+      lines.push("\n\nDetailed View (Top 5):");
+      lines.push("---");
 
       filteredTokens.slice(0, 5).forEach((token, index) => {
         lines.push(`\n${index + 1}. ${token.tick}`);
@@ -307,7 +323,9 @@ export class SearchTokensTool extends BaseTool<
         }
         lines.push(`   Creator: ${token.creator}`);
         lines.push(`   Block Index: ${token.block_index}`);
-        lines.push(`   Block Time: ${new Date(token.block_time).toLocaleString()}`);
+        lines.push(
+          `   Block Time: ${new Date(token.block_time).toLocaleString()}`,
+        );
         if (token.creator_name) {
           lines.push(`   Creator Name: ${token.creator_name}`);
         }
@@ -320,7 +338,7 @@ export class SearchTokensTool extends BaseTool<
       const metadata = {
         results_count: filteredTokens.length,
         query_params: queryParams,
-        note: 'Pagination and holder/minting statistics are not available in the current API response',
+        note: "Pagination and holder/minting statistics are not available in the current API response",
         additional_filters: {
           min_holders: validatedParams.min_holders,
           min_percent_minted: validatedParams.min_percent_minted,
@@ -333,22 +351,25 @@ export class SearchTokensTool extends BaseTool<
         validatedParams.min_percent_minted !== undefined
       ) {
         lines.push(
-          '\n⚠️  Note: Holder and minting percentage filters are not supported by the current API and have been ignored.'
+          "\n⚠️  Note: Holder and minting percentage filters are not supported by the current API and have been ignored.",
         );
       }
 
       return multiResponse(
-        { type: 'text', text: lines.join('\n') },
-        { type: 'text', text: `\n\nSearch Metadata:\n${JSON.stringify(metadata, null, 2)}` }
+        { type: "text", text: lines.join("\n") },
+        {
+          type: "text",
+          text: `\n\nSearch Metadata:\n${JSON.stringify(metadata, null, 2)}`,
+        },
       );
     } catch (error) {
-      context?.logger?.error('Error executing search_tokens tool', { error });
+      context?.logger?.error("Error executing search_tokens tool", { error });
 
       if (error instanceof ValidationError) {
         throw error;
       }
 
-      throw new ToolExecutionError('Failed to search tokens', this.name, error);
+      throw new ToolExecutionError("Failed to search tokens", this.name, error);
     }
   }
 }

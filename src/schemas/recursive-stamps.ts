@@ -2,13 +2,13 @@
  * Type definitions and Zod schemas for recursive stamp analysis
  */
 
-import { z } from 'zod';
+import { z } from "zod";
 
 // Core analysis result types
 export const StampDependencySchema = z.object({
   cpid: z.string(),
-  type: z.enum(['javascript', 'html', 'script_src', 'unknown']),
-  loadMethod: z.enum(['t.js', 't.html', 'script_tag', 'other']),
+  type: z.enum(["javascript", "html", "script_src", "unknown"]),
+  loadMethod: z.enum(["t.js", "t.html", "script_tag", "other"]),
   isResolved: z.boolean(),
   stampId: z.number().optional(),
   metadata: z.any().optional(), // Will be Stamp type from API
@@ -18,16 +18,16 @@ export const DetectedPatternSchema = z.object({
   name: z.string(),
   confidence: z.number().min(0).max(1),
   category: z.enum([
-    'framework',
-    'pattern',
-    'technique',
-    'library',
-    'recursive',
-    'loading',
-    'execution',
-    'error_handling',
-    'composition',
-    'optimization',
+    "framework",
+    "pattern",
+    "technique",
+    "library",
+    "recursive",
+    "loading",
+    "execution",
+    "error_handling",
+    "composition",
+    "optimization",
   ]),
   description: z.string(),
   matches: z.array(z.string()).optional(),
@@ -43,7 +43,7 @@ export const CodeStructureSchema = z.object({
 });
 
 export const SecurityAnalysisSchema = z.object({
-  riskLevel: z.enum(['low', 'medium', 'high']),
+  riskLevel: z.enum(["low", "medium", "high"]),
   risks: z.array(z.string()),
   hasDangerousPatterns: z.boolean(),
   isCodeSafe: z.boolean(),
@@ -88,8 +88,8 @@ export const DependencyGraphNodeSchema = z.object({
 export const DependencyGraphEdgeSchema = z.object({
   from: z.string(),
   to: z.string(),
-  type: z.enum(['javascript', 'html', 'script_src', 'unknown']),
-  loadMethod: z.enum(['t.js', 't.html', 'script_tag', 'other']),
+  type: z.enum(["javascript", "html", "script_src", "unknown"]),
+  loadMethod: z.enum(["t.js", "t.html", "script_tag", "other"]),
 });
 
 export const DependencyGraphSchema = z.object({
@@ -134,7 +134,7 @@ export const BuildDependencyGraphParamsSchema = z.object({
   stamp_id: z.union([z.number(), z.string()]),
   max_depth: z.number().min(1).max(10).default(3),
   include_metadata: z.boolean().default(true),
-  format: z.enum(['json', 'mermaid']).default('json'),
+  format: z.enum(["json", "mermaid"]).default("json"),
 });
 
 export const AnalyzeLibraryUsageParamsSchema = z.object({
@@ -150,25 +150,27 @@ export const AnalyzeLibraryUsageParamsSchema = z.object({
 export const GetStampDependenciesParamsSchema = z.object({
   stamp_id: z
     .union([z.number(), z.string()])
-    .describe('The ID or CPID of the stamp to map dependencies for'),
+    .describe("The ID or CPID of the stamp to map dependencies for"),
   max_depth: z
     .number()
     .min(1)
     .max(10)
     .default(5)
-    .describe('Maximum depth to traverse dependencies'),
+    .describe("Maximum depth to traverse dependencies"),
   include_metadata: z
     .boolean()
     .default(true)
-    .describe('Include full stamp metadata for each dependency'),
+    .describe("Include full stamp metadata for each dependency"),
   format: z
-    .enum(['tree', 'graph', 'mermaid', 'json'])
-    .default('tree')
-    .describe('Output format for the dependency structure'),
+    .enum(["tree", "graph", "mermaid", "json"])
+    .default("tree")
+    .describe("Output format for the dependency structure"),
   resolve_all: z
     .boolean()
     .default(true)
-    .describe('Attempt to resolve all dependencies (may be slow for deep graphs)'),
+    .describe(
+      "Attempt to resolve all dependencies (may be slow for deep graphs)",
+    ),
 });
 
 // Type exports
@@ -186,11 +188,19 @@ export type DependencyGraph = z.infer<typeof DependencyGraphSchema>;
 export type LibraryUsage = z.infer<typeof LibraryUsageSchema>;
 export type LibraryUsageReport = z.infer<typeof LibraryUsageReportSchema>;
 
-export type AnalyzeStampCodeParams = z.infer<typeof AnalyzeStampCodeParamsSchema>;
-export type BuildDependencyGraphParams = z.infer<typeof BuildDependencyGraphParamsSchema>;
-export type AnalyzeLibraryUsageParams = z.infer<typeof AnalyzeLibraryUsageParamsSchema>;
+export type AnalyzeStampCodeParams = z.infer<
+  typeof AnalyzeStampCodeParamsSchema
+>;
+export type BuildDependencyGraphParams = z.infer<
+  typeof BuildDependencyGraphParamsSchema
+>;
+export type AnalyzeLibraryUsageParams = z.infer<
+  typeof AnalyzeLibraryUsageParamsSchema
+>;
 
-export type GetStampDependenciesParams = z.infer<typeof GetStampDependenciesParamsSchema>;
+export type GetStampDependenciesParams = z.infer<
+  typeof GetStampDependenciesParamsSchema
+>;
 
 /**
  * Extended dependency graph node for tree visualization
@@ -232,16 +242,16 @@ export interface PatternDefinition {
   regex: RegExp;
   confidence: number;
   category:
-    | 'framework'
-    | 'pattern'
-    | 'technique'
-    | 'library'
-    | 'recursive'
-    | 'loading'
-    | 'execution'
-    | 'error_handling'
-    | 'composition'
-    | 'optimization';
+    | "framework"
+    | "pattern"
+    | "technique"
+    | "library"
+    | "recursive"
+    | "loading"
+    | "execution"
+    | "error_handling"
+    | "composition"
+    | "optimization";
   description: string;
 }
 
@@ -268,38 +278,43 @@ export const AnalyzeStampPatternsParamsSchema = z.object({
     .min(1)
     .max(10000)
     .default(1000)
-    .describe('Number of stamps to analyze for patterns'),
+    .describe("Number of stamps to analyze for patterns"),
   pattern_types: z
     .array(
       z.enum([
-        'frameworks',
-        'loading_strategies',
-        'error_handling',
-        'composition_patterns',
-        'optimization_techniques',
-        'all',
-      ])
+        "frameworks",
+        "loading_strategies",
+        "error_handling",
+        "composition_patterns",
+        "optimization_techniques",
+        "all",
+      ]),
     )
-    .default(['all'])
-    .describe('Types of patterns to analyze'),
+    .default(["all"])
+    .describe("Types of patterns to analyze"),
   complexity_analysis: z
     .boolean()
     .default(true)
-    .describe('Include complexity analysis for discovered patterns'),
+    .describe("Include complexity analysis for discovered patterns"),
   min_occurrences: z
     .number()
     .min(2)
     .max(100)
     .default(3)
-    .describe('Minimum number of occurrences to consider a pattern'),
-  include_examples: z.boolean().default(true).describe('Include code examples for each pattern'),
+    .describe("Minimum number of occurrences to consider a pattern"),
+  include_examples: z
+    .boolean()
+    .default(true)
+    .describe("Include code examples for each pattern"),
   sort_by: z
-    .enum(['frequency', 'complexity', 'alphabetical'])
-    .default('frequency')
-    .describe('How to sort the results'),
+    .enum(["frequency", "complexity", "alphabetical"])
+    .default("frequency")
+    .describe("How to sort the results"),
 });
 
-export type AnalyzeStampPatternsParams = z.infer<typeof AnalyzeStampPatternsParamsSchema>;
+export type AnalyzeStampPatternsParams = z.infer<
+  typeof AnalyzeStampPatternsParamsSchema
+>;
 
 /**
  * Pattern usage statistics
@@ -352,7 +367,7 @@ export interface StampPatternAnalysisResult {
     recent_adoptions: number;
   }>;
   recommendations: Array<{
-    type: 'beginner_friendly' | 'advanced' | 'performance' | 'security';
+    type: "beginner_friendly" | "advanced" | "performance" | "security";
     pattern_id: string;
     reason: string;
     difficulty_level: number;

@@ -27,13 +27,13 @@ const LOG_LEVEL_MAP: Record<string, LogLevel> = {
  * ANSI color codes for console output
  */
 const COLORS = {
-  DEBUG: '\x1b[36m', // Cyan
-  INFO: '\x1b[32m', // Green
-  WARN: '\x1b[33m', // Yellow
-  ERROR: '\x1b[31m', // Red
-  RESET: '\x1b[0m', // Reset
-  BOLD: '\x1b[1m', // Bold
-  DIM: '\x1b[2m', // Dim
+  DEBUG: "\x1b[36m", // Cyan
+  INFO: "\x1b[32m", // Green
+  WARN: "\x1b[33m", // Yellow
+  ERROR: "\x1b[31m", // Red
+  RESET: "\x1b[0m", // Reset
+  BOLD: "\x1b[1m", // Bold
+  DIM: "\x1b[2m", // Dim
 } as const;
 
 /**
@@ -79,8 +79,8 @@ export class Logger {
     this.name = name;
     this.config = {
       level: this.getLogLevelFromEnv(),
-      useColors: process.env.NO_COLOR !== 'true',
-      enablePerformanceLogging: process.env.NODE_ENV === 'development',
+      useColors: process.env.NO_COLOR !== "true",
+      enablePerformanceLogging: process.env.NODE_ENV === "development",
       maxMetadataDepth: 3,
       ...config,
     };
@@ -135,12 +135,15 @@ export class Logger {
    */
   private formatMetadata(metadata?: LogMetadata): string {
     if (!metadata || Object.keys(metadata).length === 0) {
-      return '';
+      return "";
     }
 
     try {
       // Sanitize and limit depth of metadata
-      const sanitized = this.sanitizeMetadata(metadata, this.config.maxMetadataDepth);
+      const sanitized = this.sanitizeMetadata(
+        metadata,
+        this.config.maxMetadataDepth,
+      );
       const formatted = JSON.stringify(sanitized, null, 2);
 
       if (!this.config.useColors) {
@@ -149,7 +152,7 @@ export class Logger {
 
       return `\n${COLORS.DIM}${formatted}${COLORS.RESET}`;
     } catch (error) {
-      return `\n[Error formatting metadata: ${error instanceof Error ? error.message : 'Unknown error'}]`;
+      return `\n[Error formatting metadata: ${error instanceof Error ? error.message : "Unknown error"}]`;
     }
   }
 
@@ -161,30 +164,40 @@ export class Logger {
    */
   private sanitizeMetadata(obj: any, maxDepth: number): any {
     if (maxDepth <= 0) {
-      return '[Max depth reached]';
+      return "[Max depth reached]";
     }
 
     if (obj === null || obj === undefined) {
       return obj;
     }
 
-    if (typeof obj !== 'object') {
+    if (typeof obj !== "object") {
       return obj;
     }
 
     if (Array.isArray(obj)) {
-      return obj.slice(0, 10).map((item) => this.sanitizeMetadata(item, maxDepth - 1));
+      return obj
+        .slice(0, 10)
+        .map((item) => this.sanitizeMetadata(item, maxDepth - 1));
     }
 
-    const sensitiveKeys = ['password', 'token', 'key', 'secret', 'auth', 'credential', 'api_key'];
+    const sensitiveKeys = [
+      "password",
+      "token",
+      "key",
+      "secret",
+      "auth",
+      "credential",
+      "api_key",
+    ];
     const result: any = {};
 
     for (const [key, value] of Object.entries(obj)) {
       const keyLower = key.toLowerCase();
 
       if (sensitiveKeys.some((sensitive) => keyLower.includes(sensitive))) {
-        result[key] = '[REDACTED]';
-      } else if (typeof value === 'object' && value !== null) {
+        result[key] = "[REDACTED]";
+      } else if (typeof value === "object" && value !== null) {
         result[key] = this.sanitizeMetadata(value, maxDepth - 1);
       } else {
         result[key] = value;
@@ -207,7 +220,9 @@ export class Logger {
 
     const timestamp = this.formatTimestamp();
     const levelStr = this.formatLevel(level);
-    const nameStr = this.name ? ` ${COLORS.BOLD}[${this.name}]${COLORS.RESET}` : '';
+    const nameStr = this.name
+      ? ` ${COLORS.BOLD}[${this.name}]${COLORS.RESET}`
+      : "";
     const metadataStr = this.formatMetadata(metadata);
 
     const formattedMessage = `${timestamp} ${levelStr}${nameStr} ${message}${metadataStr}`;
@@ -306,7 +321,7 @@ export class Logger {
     level: LogLevel,
     message: string,
     operation: string,
-    metadata?: LogMetadata
+    metadata?: LogMetadata,
   ): void {
     const enhancedMetadata = {
       ...metadata,
@@ -330,7 +345,7 @@ export class Logger {
    * @param level - The log level to set
    */
   public setLevel(level: LogLevel | string): void {
-    if (typeof level === 'string') {
+    if (typeof level === "string") {
       const levelEnum = LOG_LEVEL_MAP[level.toLowerCase()];
       if (levelEnum !== undefined) {
         this.config.level = levelEnum;
@@ -368,7 +383,10 @@ export const logger = new Logger();
  * @param config - Optional logger configuration
  * @returns A new Logger instance
  */
-export function createLogger(name: string, config?: { level?: string | LogLevel }): Logger {
+export function createLogger(
+  name: string,
+  config?: { level?: string | LogLevel },
+): Logger {
   const logger = new Logger(name);
   if (config?.level) {
     logger.setLevel(config.level);
@@ -384,7 +402,7 @@ export function createLogger(name: string, config?: { level?: string | LogLevel 
  */
 export function createPerformanceLogger(
   name: string,
-  config?: { level?: string | LogLevel }
+  config?: { level?: string | LogLevel },
 ): Logger {
   const logger = new Logger(name, { enablePerformanceLogging: true });
   if (config?.level) {

@@ -3,10 +3,10 @@
  * Provides consistent error handling, logging, and response formatting
  */
 
-import { z } from 'zod';
-import { McpError, ErrorCode } from '@modelcontextprotocol/sdk/types.js';
-import type { ToolResponse, ToolContext } from '../interfaces/tool.js';
-import { textResponse } from '../interfaces/tool.js';
+import { z } from "zod";
+import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
+import type { ToolResponse, ToolContext } from "../interfaces/tool.js";
+import { textResponse } from "../interfaces/tool.js";
 import {
   MCPError,
   ValidationError,
@@ -16,17 +16,17 @@ import {
   TimeoutError,
   StampchainAPIError,
   wrapError,
-} from './errors.js';
+} from "./errors.js";
 import {
   createMCPErrorContext,
   ErrorContextPatterns,
   logErrorContext,
   formatErrorWithContext,
   type StandardErrorContext,
-} from './error-context.js';
-import { createLogger } from './logger.js';
+} from "./error-context.js";
+import { createLogger } from "./logger.js";
 
-const logger = createLogger('MCPErrorHandler');
+const logger = createLogger("MCPErrorHandler");
 
 /**
  * Configuration for error handling behavior
@@ -46,7 +46,7 @@ export interface ErrorHandlingConfig {
  * Default error handling configuration
  */
 const DEFAULT_CONFIG: ErrorHandlingConfig = {
-  includeStackTrace: process.env.NODE_ENV === 'development',
+  includeStackTrace: process.env.NODE_ENV === "development",
   autoLog: true,
   maxRetries: 3,
   baseRetryDelay: 1000,
@@ -86,10 +86,16 @@ export class MCPErrorHandler {
     toolName: string,
     operation: string,
     params?: Record<string, unknown>,
-    toolContext?: ToolContext
+    toolContext?: ToolContext,
   ): ErrorHandlingResult {
     // Create appropriate error context based on error type
-    const context = this.createErrorContext(error, toolName, operation, params, toolContext);
+    const context = this.createErrorContext(
+      error,
+      toolName,
+      operation,
+      params,
+      toolContext,
+    );
 
     // Log the error if auto-logging is enabled
     if (this.config.autoLog && error instanceof Error) {
@@ -118,14 +124,18 @@ export class MCPErrorHandler {
     error: z.ZodError,
     toolName: string,
     params: Record<string, unknown>,
-    toolContext?: ToolContext
+    toolContext?: ToolContext,
   ): ErrorHandlingResult {
-    const issues = error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
+    const issues = error.issues.map(
+      (issue) => `${issue.path.join(".")}: ${issue.message}`,
+    );
     const context = ErrorContextPatterns.validation(toolName, issues)
       .withParameters(params)
       .build();
 
-    const validationError = new ValidationError('Invalid parameters provided', { issues });
+    const validationError = new ValidationError("Invalid parameters provided", {
+      issues,
+    });
 
     if (this.config.autoLog) {
       logErrorContext(context, validationError);
@@ -147,15 +157,23 @@ export class MCPErrorHandler {
     toolName: string,
     endpoint: string,
     statusCode?: number,
-    toolContext?: ToolContext
+    toolContext?: ToolContext,
   ): ErrorHandlingResult {
-    const context = ErrorContextPatterns.apiCall(toolName, endpoint, statusCode).build();
+    const context = ErrorContextPatterns.apiCall(
+      toolName,
+      endpoint,
+      statusCode,
+    ).build();
 
     let mcpError: MCPError;
     if (error instanceof Error) {
       mcpError = new StampchainAPIError(error.message, statusCode, endpoint);
     } else {
-      mcpError = new StampchainAPIError('API call failed', statusCode, endpoint);
+      mcpError = new StampchainAPIError(
+        "API call failed",
+        statusCode,
+        endpoint,
+      );
     }
 
     if (this.config.autoLog) {
@@ -178,15 +196,15 @@ export class MCPErrorHandler {
     error: unknown,
     toolName: string,
     operation: string,
-    toolContext?: ToolContext
+    toolContext?: ToolContext,
   ): ErrorHandlingResult {
     const context = ErrorContextPatterns.network(toolName, operation).build();
 
     let networkError: NetworkError;
     if (error instanceof Error) {
-      networkError = new NetworkError(error.message, 'NETWORK_ERROR');
+      networkError = new NetworkError(error.message, "NETWORK_ERROR");
     } else {
-      networkError = new NetworkError('Network operation failed', 'UNKNOWN');
+      networkError = new NetworkError("Network operation failed", "UNKNOWN");
     }
 
     if (this.config.autoLog) {
@@ -209,9 +227,13 @@ export class MCPErrorHandler {
     timeoutMs: number,
     toolName: string,
     operation: string,
-    toolContext?: ToolContext
+    toolContext?: ToolContext,
   ): ErrorHandlingResult {
-    const context = ErrorContextPatterns.timeout(toolName, operation, timeoutMs).build();
+    const context = ErrorContextPatterns.timeout(
+      toolName,
+      operation,
+      timeoutMs,
+    ).build();
     const timeoutError = new TimeoutError(timeoutMs, operation);
 
     if (this.config.autoLog) {
@@ -234,9 +256,13 @@ export class MCPErrorHandler {
     resourceType: string,
     resourceId: string,
     toolName: string,
-    toolContext?: ToolContext
+    toolContext?: ToolContext,
   ): ErrorHandlingResult {
-    const context = ErrorContextPatterns.notFound(toolName, resourceType, resourceId).build();
+    const context = ErrorContextPatterns.notFound(
+      toolName,
+      resourceType,
+      resourceId,
+    ).build();
     const notFoundError = new ResourceNotFoundError(resourceType, resourceId);
 
     if (this.config.autoLog) {
@@ -259,7 +285,7 @@ export class MCPErrorHandler {
     toolName: string,
     operation: string,
     params?: Record<string, unknown>,
-    toolContext?: ToolContext
+    toolContext?: ToolContext,
   ): StandardErrorContext {
     let builder = createMCPErrorContext(toolName, operation, toolContext);
 
@@ -269,24 +295,26 @@ export class MCPErrorHandler {
 
     // Determine severity and retryability based on error type
     if (error instanceof ValidationError) {
-      builder = builder.withSeverity('low').asRetryable(false);
+      builder = builder.withSeverity("low").asRetryable(false);
     } else if (error instanceof ResourceNotFoundError) {
-      builder = builder.withSeverity('low').asRetryable(false);
+      builder = builder.withSeverity("low").asRetryable(false);
     } else if (error instanceof NetworkError || error instanceof TimeoutError) {
-      builder = builder.withSeverity('medium').asRetryable(true);
+      builder = builder.withSeverity("medium").asRetryable(true);
     } else if (error instanceof StampchainAPIError) {
       const statusCode =
-        error.data && typeof error.data === 'object' && 'statusCode' in error.data
+        error.data &&
+        typeof error.data === "object" &&
+        "statusCode" in error.data
           ? (error.data.statusCode as number)
           : undefined;
       const isServerError = statusCode && statusCode >= 500;
       const isRateLimit = statusCode === 429;
 
       builder = builder
-        .withSeverity(isServerError ? 'high' : 'medium')
+        .withSeverity(isServerError ? "high" : "medium")
         .asRetryable(isServerError || isRateLimit);
     } else {
-      builder = builder.withSeverity('high').asRetryable(false);
+      builder = builder.withSeverity("high").asRetryable(false);
     }
 
     return builder.build();
@@ -295,31 +323,42 @@ export class MCPErrorHandler {
   /**
    * Converts unknown error to MCP error
    */
-  private convertToMCPError(error: unknown, context: StandardErrorContext): MCPError {
+  private convertToMCPError(
+    error: unknown,
+    context: StandardErrorContext,
+  ): MCPError {
     if (error instanceof MCPError) {
       return error;
     }
 
     if (error instanceof z.ZodError) {
-      const issues = error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
-      return new ValidationError('Invalid parameters provided', { issues });
+      const issues = error.issues.map(
+        (issue) => `${issue.path.join(".")}: ${issue.message}`,
+      );
+      return new ValidationError("Invalid parameters provided", { issues });
     }
 
     if (error instanceof Error) {
       return new ToolExecutionError(
         formatErrorWithContext(error, context),
         context.toolName,
-        error
+        error,
       );
     }
 
-    return wrapError(error, `Unknown error in ${context.toolName} during ${context.operation}`);
+    return wrapError(
+      error,
+      `Unknown error in ${context.toolName} during ${context.operation}`,
+    );
   }
 
   /**
    * Creates standardized error response
    */
-  private createErrorResponse(error: MCPError, context: StandardErrorContext): ToolResponse {
+  private createErrorResponse(
+    error: MCPError,
+    context: StandardErrorContext,
+  ): ToolResponse {
     const message =
       this.config.includeStackTrace && error.stack
         ? `${error.message}\n\nStack trace:\n${error.stack}`
@@ -340,7 +379,7 @@ export class MCPErrorHandler {
     }
 
     return textResponse(
-      `Error: ${message}\n\nError Information:\n${JSON.stringify(errorInfo, null, 2)}`
+      `Error: ${message}\n\nError Information:\n${JSON.stringify(errorInfo, null, 2)}`,
     );
   }
 
@@ -348,29 +387,32 @@ export class MCPErrorHandler {
    * Converts internal MCPError to MCP protocol McpError
    * This ensures proper MCP protocol compliance
    */
-  public convertToMcpError(error: MCPError, context: StandardErrorContext): McpError {
+  public convertToMcpError(
+    error: MCPError,
+    context: StandardErrorContext,
+  ): McpError {
     // Map our internal error codes to MCP protocol error codes
     let mcpErrorCode: ErrorCode;
 
     switch (error.constructor.name) {
-      case 'ValidationError':
+      case "ValidationError":
         mcpErrorCode = ErrorCode.InvalidParams;
         break;
-      case 'ResourceNotFoundError':
+      case "ResourceNotFoundError":
         mcpErrorCode = ErrorCode.InvalidParams; // Resource not found is typically a param issue
         break;
-      case 'AuthenticationError':
+      case "AuthenticationError":
         mcpErrorCode = ErrorCode.InvalidRequest; // Auth issues are request issues
         break;
-      case 'RateLimitError':
+      case "RateLimitError":
         mcpErrorCode = ErrorCode.InternalError; // Rate limiting is server-side
         break;
-      case 'NetworkError':
-      case 'TimeoutError':
-      case 'StampchainAPIError':
+      case "NetworkError":
+      case "TimeoutError":
+      case "StampchainAPIError":
         mcpErrorCode = ErrorCode.InternalError; // External service issues
         break;
-      case 'ToolExecutionError':
+      case "ToolExecutionError":
         mcpErrorCode = ErrorCode.InternalError;
         break;
       default:
@@ -421,9 +463,15 @@ export function handleMCPError(
   toolName: string,
   operation: string,
   params?: Record<string, unknown>,
-  toolContext?: ToolContext
+  toolContext?: ToolContext,
 ): ErrorHandlingResult {
-  return defaultErrorHandler.handleError(error, toolName, operation, params, toolContext);
+  return defaultErrorHandler.handleError(
+    error,
+    toolName,
+    operation,
+    params,
+    toolContext,
+  );
 }
 
 /**
@@ -433,9 +481,14 @@ export function handleValidationError(
   error: z.ZodError,
   toolName: string,
   params: Record<string, unknown>,
-  toolContext?: ToolContext
+  toolContext?: ToolContext,
 ): ErrorHandlingResult {
-  return defaultErrorHandler.handleValidationError(error, toolName, params, toolContext);
+  return defaultErrorHandler.handleValidationError(
+    error,
+    toolName,
+    params,
+    toolContext,
+  );
 }
 
 /**
@@ -446,9 +499,15 @@ export function handleAPIError(
   toolName: string,
   endpoint: string,
   statusCode?: number,
-  toolContext?: ToolContext
+  toolContext?: ToolContext,
 ): ErrorHandlingResult {
-  return defaultErrorHandler.handleAPIError(error, toolName, endpoint, statusCode, toolContext);
+  return defaultErrorHandler.handleAPIError(
+    error,
+    toolName,
+    endpoint,
+    statusCode,
+    toolContext,
+  );
 }
 
 /**
@@ -460,16 +519,22 @@ export function throwMCPError(
   toolName: string,
   operation: string,
   params?: Record<string, unknown>,
-  toolContext?: ToolContext
+  toolContext?: ToolContext,
 ): never {
-  const result = defaultErrorHandler.handleError(error, toolName, operation, params, toolContext);
+  const result = defaultErrorHandler.handleError(
+    error,
+    toolName,
+    operation,
+    params,
+    toolContext,
+  );
   const mcpError = defaultErrorHandler.convertToMcpError(
     result.context.toolName === toolName
       ? error instanceof MCPError
         ? error
-        : new ToolExecutionError('Tool execution failed', toolName, error)
-      : new ToolExecutionError('Tool execution failed', toolName, error),
-    result.context
+        : new ToolExecutionError("Tool execution failed", toolName, error)
+      : new ToolExecutionError("Tool execution failed", toolName, error),
+    result.context,
   );
   throw mcpError;
 }
@@ -481,13 +546,23 @@ export function throwMCPValidationError(
   zodError: z.ZodError,
   toolName: string,
   params: Record<string, unknown>,
-  toolContext?: ToolContext
+  toolContext?: ToolContext,
 ): never {
-  const result = defaultErrorHandler.handleValidationError(zodError, toolName, params, toolContext);
-  const validationError = new ValidationError('Invalid parameters provided', {
-    issues: zodError.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`),
+  const result = defaultErrorHandler.handleValidationError(
+    zodError,
+    toolName,
+    params,
+    toolContext,
+  );
+  const validationError = new ValidationError("Invalid parameters provided", {
+    issues: zodError.issues.map(
+      (issue) => `${issue.path.join(".")}: ${issue.message}`,
+    ),
   });
-  const mcpError = defaultErrorHandler.convertToMcpError(validationError, result.context);
+  const mcpError = defaultErrorHandler.convertToMcpError(
+    validationError,
+    result.context,
+  );
   throw mcpError;
 }
 
@@ -495,7 +570,11 @@ export function throwMCPValidationError(
  * Decorator for automatic error handling in MCP tool methods
  */
 export function withErrorHandling(toolName: string, operation: string) {
-  return function (target: any, propertyKey: string, descriptor: PropertyDescriptor) {
+  return function (
+    target: any,
+    propertyKey: string,
+    descriptor: PropertyDescriptor,
+  ) {
     const originalMethod = descriptor.value;
 
     descriptor.value = async function (...args: any[]) {
@@ -507,7 +586,13 @@ export function withErrorHandling(toolName: string, operation: string) {
 
         // For decorators, we still return the response rather than throwing
         // This maintains compatibility with existing tool patterns
-        const result = handleMCPError(error, toolName, operation, params, toolContext);
+        const result = handleMCPError(
+          error,
+          toolName,
+          operation,
+          params,
+          toolContext,
+        );
         return result.response;
       }
     };

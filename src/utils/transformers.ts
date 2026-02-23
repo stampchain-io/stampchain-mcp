@@ -3,8 +3,12 @@
  * These utilities help transform between different data formats
  */
 
-import type { Stamp, Collection, Token } from '../schemas/index.js';
-import type { StampResponse, CollectionResponse, TokenResponse } from '../api/types.js';
+import type { Stamp, Collection, Token } from "../schemas/index.js";
+import type {
+  StampResponse,
+  CollectionResponse,
+  TokenResponse,
+} from "../api/types.js";
 
 /**
  * Transform API stamp response to internal stamp type
@@ -17,7 +21,9 @@ export function transformStampResponse(response: StampResponse): Stamp {
 /**
  * Transform API collection response to internal collection type
  */
-export function transformCollectionResponse(response: CollectionResponse): Collection {
+export function transformCollectionResponse(
+  response: CollectionResponse,
+): Collection {
   return response;
 }
 
@@ -48,7 +54,9 @@ export function groupStampsByCreator(stamps: Stamp[]): Map<string, Stamp[]> {
 /**
  * Group stamps by collection
  */
-export function groupStampsByCollection(stamps: Stamp[]): Map<string | null, Stamp[]> {
+export function groupStampsByCollection(
+  stamps: Stamp[],
+): Map<string | null, Stamp[]> {
   const grouped = new Map<string | null, Stamp[]>();
 
   for (const stamp of stamps) {
@@ -109,7 +117,7 @@ export function calculateStampStats(stamps: Stamp[]) {
       lockedCount++;
     }
 
-    if (typeof stamp.floorPrice === 'number') {
+    if (typeof stamp.floorPrice === "number") {
       totalFloorValueBTC += stamp.floorPrice * (stamp.supply ?? 0);
     }
 
@@ -137,8 +145,8 @@ export function calculateStampStats(stamps: Stamp[]) {
  */
 export function sortStamps(
   stamps: Stamp[],
-  sortBy: 'id' | 'created' | 'supply' | 'price' = 'id',
-  order: 'ASC' | 'DESC' = 'DESC'
+  sortBy: "id" | "created" | "supply" | "price" = "id",
+  order: "ASC" | "DESC" = "DESC",
 ): Stamp[] {
   const sorted = [...stamps];
 
@@ -146,24 +154,24 @@ export function sortStamps(
     let comparison = 0;
 
     switch (sortBy) {
-      case 'id':
+      case "id":
         comparison = (a.stamp ?? 0) - (b.stamp ?? 0);
         break;
-      case 'created':
+      case "created":
         comparison = a.block_index - b.block_index;
         break;
-      case 'supply':
+      case "supply":
         comparison = (a.supply ?? 0) - (b.supply ?? 0);
         break;
-      case 'price': {
-        const priceA = typeof a.floorPrice === 'number' ? a.floorPrice : 0;
-        const priceB = typeof b.floorPrice === 'number' ? b.floorPrice : 0;
+      case "price": {
+        const priceA = typeof a.floorPrice === "number" ? a.floorPrice : 0;
+        const priceB = typeof b.floorPrice === "number" ? b.floorPrice : 0;
         comparison = priceA - priceB;
         break;
       }
     }
 
-    return order === 'ASC' ? comparison : -comparison;
+    return order === "ASC" ? comparison : -comparison;
   });
 
   return sorted;
@@ -208,7 +216,10 @@ export function filterStamps(stamps: Stamp[], filters: StampFilters): Stamp[] {
         return false;
       }
     }
-    if (filters.isLocked !== undefined && (stamp.locked === 1) !== filters.isLocked) {
+    if (
+      filters.isLocked !== undefined &&
+      (stamp.locked === 1) !== filters.isLocked
+    ) {
       return false;
     }
     if (filters.hasFloorPrice !== undefined) {
@@ -217,13 +228,22 @@ export function filterStamps(stamps: Stamp[], filters: StampFilters): Stamp[] {
         return false;
       }
     }
-    if (filters.minSupply !== undefined && (stamp.supply ?? 0) < filters.minSupply) {
+    if (
+      filters.minSupply !== undefined &&
+      (stamp.supply ?? 0) < filters.minSupply
+    ) {
       return false;
     }
-    if (filters.maxSupply !== undefined && (stamp.supply ?? 0) > filters.maxSupply) {
+    if (
+      filters.maxSupply !== undefined &&
+      (stamp.supply ?? 0) > filters.maxSupply
+    ) {
       return false;
     }
-    if (filters.mimeTypes && !filters.mimeTypes.includes(stamp.stamp_mimetype)) {
+    if (
+      filters.mimeTypes &&
+      !filters.mimeTypes.includes(stamp.stamp_mimetype)
+    ) {
       return false;
     }
 
@@ -234,7 +254,10 @@ export function filterStamps(stamps: Stamp[], filters: StampFilters): Stamp[] {
 /**
  * Convert stamp to a shareable URL format
  */
-export function stampToShareableURL(stamp: Stamp, baseURL = 'https://stampchain.io'): string {
+export function stampToShareableURL(
+  stamp: Stamp,
+  baseURL = "https://stampchain.io",
+): string {
   return `${baseURL}/stamp/${stamp.stamp ?? 0}`;
 }
 
@@ -266,7 +289,7 @@ export function extractFilterOptions(stamps: Stamp[]) {
 export function paginate<T>(
   items: T[],
   page: number,
-  pageSize: number
+  pageSize: number,
 ): { items: T[]; totalPages: number; currentPage: number; totalItems: number } {
   const totalItems = items.length;
   const totalPages = Math.ceil(totalItems / pageSize);

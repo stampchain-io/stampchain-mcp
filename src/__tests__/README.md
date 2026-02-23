@@ -92,7 +92,7 @@ Tests for the `StampchainClient` class that handles all interactions with the St
 **Example:**
 
 ```typescript
-it('should fetch stamp data successfully', async () => {
+it("should fetch stamp data successfully", async () => {
   const mockStamp = createMockStamp();
   mockedAxios.get.mockResolvedValueOnce(createMockAxiosResponse(mockStamp));
 
@@ -115,7 +115,7 @@ Tests for Zod schema validation used throughout the application.
 **Example:**
 
 ```typescript
-it('should validate valid stamp data', () => {
+it("should validate valid stamp data", () => {
   const validStamp = createMockStamp();
   const result = StampSchema.safeParse(validStamp);
   expect(result.success).toBe(true);
@@ -137,12 +137,12 @@ Tests for individual MCP tools and the tool registry system.
 **Example:**
 
 ```typescript
-it('should execute get_stamp tool successfully', async () => {
+it("should execute get_stamp tool successfully", async () => {
   const mockStamp = createMockStamp();
   mockContext.apiClient.getStamp.mockResolvedValueOnce(mockStamp);
 
   const result = await tool.execute({ stamp_id: 12345 }, mockContext);
-  expect(result.content[0].text).toContain('Stamp #12345');
+  expect(result.content[0].text).toContain("Stamp #12345");
 });
 ```
 
@@ -190,18 +190,18 @@ The test suite includes helper functions to create consistent mock data:
 // Create mock stamp data
 const mockStamp = createMockStamp({
   stamp: 12345,
-  creator: 'bc1qtest123...',
+  creator: "bc1qtest123...",
 });
 
 // Create mock collection data
 const mockCollection = createMockCollection({
-  name: 'Test Collection',
+  name: "Test Collection",
   total_stamps: 100,
 });
 
 // Create mock token data
 const mockToken = createMockToken({
-  tick: 'TEST',
+  tick: "TEST",
   holders: 1000,
 });
 ```
@@ -220,7 +220,10 @@ const mockApiClient = createMockApiClient();
 
 ```typescript
 // Test that a function throws with specific message
-await expectToThrow(() => tool.execute({ invalid: 'params' }, context), 'Validation failed');
+await expectToThrow(
+  () => tool.execute({ invalid: "params" }, context),
+  "Validation failed",
+);
 ```
 
 ## Coverage Requirements
@@ -248,10 +251,10 @@ All external dependencies are properly mocked:
 
 ```typescript
 // Mock axios for API calls
-jest.mock('axios');
+jest.mock("axios");
 
 // Mock MCP SDK components
-jest.mock('@modelcontextprotocol/sdk/server/index.js');
+jest.mock("@modelcontextprotocol/sdk/server/index.js");
 ```
 
 ### API Responses
@@ -270,7 +273,7 @@ Environment variables are managed per test:
 ```typescript
 beforeEach(() => {
   delete process.env.STAMPCHAIN_LOG_LEVEL;
-  process.env.NODE_ENV = 'test';
+  process.env.NODE_ENV = "test";
 });
 ```
 
@@ -284,7 +287,7 @@ beforeEach(() => {
 ### Test Structure
 
 ```typescript
-describe('ComponentName', () => {
+describe("ComponentName", () => {
   let component: ComponentType;
 
   beforeEach(() => {
@@ -292,16 +295,16 @@ describe('ComponentName', () => {
     component = new ComponentType();
   });
 
-  describe('methodName', () => {
-    it('should handle normal case', () => {
+  describe("methodName", () => {
+    it("should handle normal case", () => {
       // Test normal behavior
     });
 
-    it('should handle error case', () => {
+    it("should handle error case", () => {
       // Test error scenarios
     });
 
-    it('should validate inputs', () => {
+    it("should validate inputs", () => {
       // Test input validation
     });
   });

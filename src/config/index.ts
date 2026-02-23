@@ -3,22 +3,22 @@
  * Handles environment variables, config files, and CLI arguments
  */
 
-import { z } from 'zod';
-import { readFileSync, existsSync } from 'fs';
-import { resolve } from 'path';
+import { z } from "zod";
+import { readFileSync, existsSync } from "fs";
+import { resolve } from "path";
 
 /**
  * Server configuration schema
  */
 export const ServerConfigSchema = z.object({
   // Server settings
-  name: z.string().default('stampchain-mcp'),
-  version: z.string().default('0.1.0'),
+  name: z.string().default("stampchain-mcp"),
+  version: z.string().default("0.1.0"),
 
   // Logging configuration
   logging: z
     .object({
-      level: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+      level: z.enum(["debug", "info", "warn", "error"]).default("info"),
       enableTimestamps: z.boolean().default(true),
       enableColors: z.boolean().default(true),
     })
@@ -27,7 +27,7 @@ export const ServerConfigSchema = z.object({
   // API configuration
   api: z
     .object({
-      baseUrl: z.string().url().default('https://stampchain.io/api'),
+      baseUrl: z.string().url().default("https://stampchain.io/api"),
       timeout: z.number().positive().default(30000),
       retries: z.number().min(0).max(10).default(3),
       retryDelay: z.number().positive().default(1000),
@@ -66,17 +66,17 @@ export type ServerConfig = z.infer<typeof ServerConfigSchema>;
  * Environment variable mappings
  */
 const ENV_MAPPINGS = {
-  STAMPCHAIN_LOG_LEVEL: 'logging.level',
-  STAMPCHAIN_ENABLE_COLORS: 'logging.enableColors',
-  STAMPCHAIN_API_URL: 'api.baseUrl',
-  STAMPCHAIN_API_TIMEOUT: 'api.timeout',
-  STAMPCHAIN_API_RETRIES: 'api.retries',
-  STAMPCHAIN_MAX_TOOLS: 'registry.maxTools',
-  STAMPCHAIN_VALIDATE_ON_REGISTER: 'registry.validateOnRegister',
-  STAMPCHAIN_REQUEST_TIMEOUT: 'performance.requestTimeout',
+  STAMPCHAIN_LOG_LEVEL: "logging.level",
+  STAMPCHAIN_ENABLE_COLORS: "logging.enableColors",
+  STAMPCHAIN_API_URL: "api.baseUrl",
+  STAMPCHAIN_API_TIMEOUT: "api.timeout",
+  STAMPCHAIN_API_RETRIES: "api.retries",
+  STAMPCHAIN_MAX_TOOLS: "registry.maxTools",
+  STAMPCHAIN_VALIDATE_ON_REGISTER: "registry.validateOnRegister",
+  STAMPCHAIN_REQUEST_TIMEOUT: "performance.requestTimeout",
   NODE_ENV: (value: string) => ({
-    'development.enableDebugLogs': value === 'development',
-    'development.enableStackTraces': value === 'development',
+    "development.enableDebugLogs": value === "development",
+    "development.enableStackTraces": value === "development",
   }),
 } as const;
 
@@ -106,17 +106,17 @@ export class ConfigLoader {
     }
 
     try {
-      const fileContent = readFileSync(filePath, 'utf-8');
+      const fileContent = readFileSync(filePath, "utf-8");
       let fileConfig: any;
 
-      if (filePath.endsWith('.json')) {
+      if (filePath.endsWith(".json")) {
         try {
           fileConfig = JSON.parse(fileContent);
         } catch (e) {
-          throw new Error('Failed to parse configuration file');
+          throw new Error("Failed to parse configuration file");
         }
       } else {
-        throw new Error('Only JSON configuration files are supported');
+        throw new Error("Only JSON configuration files are supported");
       }
 
       try {
@@ -125,18 +125,18 @@ export class ConfigLoader {
           ...fileConfig,
         });
       } catch (e) {
-        throw new Error('Configuration validation failed');
+        throw new Error("Configuration validation failed");
       }
     } catch (error) {
       if (
         error instanceof Error &&
-        (error.message === 'Failed to parse configuration file' ||
-          error.message === 'Configuration validation failed')
+        (error.message === "Failed to parse configuration file" ||
+          error.message === "Configuration validation failed")
       ) {
         throw error;
       }
       throw new Error(
-        `Failed to load config from ${filePath}: ${error instanceof Error ? error.message : String(error)}`
+        `Failed to load config from ${filePath}: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
 
@@ -153,10 +153,14 @@ export class ConfigLoader {
         try {
           const tempConfig: any = {};
 
-          if (typeof configPath === 'function') {
+          if (typeof configPath === "function") {
             Object.assign(tempConfig, configPath(value));
           } else {
-            this.setNestedValue(tempConfig, configPath, this.parseEnvValue(value));
+            this.setNestedValue(
+              tempConfig,
+              configPath,
+              this.parseEnvValue(value),
+            );
           }
 
           // Try to merge and validate
@@ -186,7 +190,7 @@ export class ConfigLoader {
     const cliConfig: any = {};
 
     if (args.debug) {
-      cliConfig.logging = { ...cliConfig.logging, level: 'debug' };
+      cliConfig.logging = { ...cliConfig.logging, level: "debug" };
       cliConfig.development = {
         ...this.config.development,
         enableDebugLogs: true,
@@ -230,12 +234,16 @@ export class ConfigLoader {
       if (error instanceof z.ZodError) {
         return {
           valid: false,
-          errors: error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`),
+          errors: error.issues.map(
+            (issue) => `${issue.path.join(".")}: ${issue.message}`,
+          ),
         };
       }
       return {
         valid: false,
-        errors: [error instanceof Error ? error.message : 'Unknown validation error'],
+        errors: [
+          error instanceof Error ? error.message : "Unknown validation error",
+        ],
       };
     }
   }
@@ -244,7 +252,7 @@ export class ConfigLoader {
    * Set nested value in object using dot notation
    */
   private setNestedValue(obj: any, path: string, value: any): void {
-    const keys = path.split('.');
+    const keys = path.split(".");
     let current = obj;
 
     for (let i = 0; i < keys.length - 1; i++) {
@@ -267,8 +275,8 @@ export class ConfigLoader {
     }
 
     // Try to parse as boolean
-    if (value.toLowerCase() === 'true') return true;
-    if (value.toLowerCase() === 'false') return false;
+    if (value.toLowerCase() === "true") return true;
+    if (value.toLowerCase() === "false") return false;
 
     // Return as string
     return value;
@@ -303,7 +311,7 @@ export function loadConfiguration(
   options: {
     configFile?: string;
     cliArgs?: any;
-  } = {}
+  } = {},
 ): ServerConfig {
   const loader = new ConfigLoader();
 
@@ -316,8 +324,8 @@ export function loadConfiguration(
   } else {
     // Try to load from default locations
     const defaultPaths = [
-      './stampchain-mcp.json',
-      './config/stampchain-mcp.json',
+      "./stampchain-mcp.json",
+      "./config/stampchain-mcp.json",
       process.env.HOME ? `${process.env.HOME}/.stampchain-mcp.json` : null,
     ].filter(Boolean) as string[];
 
@@ -337,7 +345,9 @@ export function loadConfiguration(
   // Validate configuration
   const validation = loader.validate();
   if (!validation.valid) {
-    throw new Error(`Configuration validation failed:\n${validation.errors?.join('\n')}`);
+    throw new Error(
+      `Configuration validation failed:\n${validation.errors?.join("\n")}`,
+    );
   }
 
   return loader.getConfig();
@@ -377,7 +387,11 @@ function deepMerge(target: any, source: any): any {
 
   for (const key in source) {
     if (source.hasOwnProperty(key)) {
-      if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {
+      if (
+        source[key] &&
+        typeof source[key] === "object" &&
+        !Array.isArray(source[key])
+      ) {
         result[key] = deepMerge(result[key] || {}, source[key]);
       } else {
         result[key] = source[key];

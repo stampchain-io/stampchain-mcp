@@ -3,13 +3,17 @@
  * These tools provide access to Bitcoin stamp information
  */
 
-import type { z } from 'zod';
-import type { Tool as MCPTool } from '@modelcontextprotocol/sdk/types.js';
-import type { ToolResponse, ToolContext } from '../interfaces/tool.js';
-import { textResponse, multiResponse, BaseTool } from '../interfaces/tool.js';
-import { ToolExecutionError, ValidationError } from '../utils/errors.js';
-import { StampchainClient } from '../api/stampchain-client.js';
-import type { Stamp, RecentSalesResponse, StampMarketData } from '../api/types.js';
+import type { z } from "zod";
+import type { Tool as MCPTool } from "@modelcontextprotocol/sdk/types.js";
+import type { ToolResponse, ToolContext } from "../interfaces/tool.js";
+import { textResponse, multiResponse, BaseTool } from "../interfaces/tool.js";
+import { ToolExecutionError, ValidationError } from "../utils/errors.js";
+import { StampchainClient } from "../api/stampchain-client.js";
+import type {
+  Stamp,
+  RecentSalesResponse,
+  StampMarketData,
+} from "../api/types.js";
 import {
   GetStampParamsSchema,
   SearchStampsParamsSchema,
@@ -23,42 +27,49 @@ import {
   type GetRecentSalesParams,
   type GetMarketDataParams,
   type GetStampMarketDataParams,
-} from '../schemas/stamps.js';
-import { formatStamp, formatStampList, stampToJSON } from '../utils/formatters.js';
-import { parseStampId } from '../utils/validators.js';
+} from "../schemas/stamps.js";
+import {
+  formatStamp,
+  formatStampList,
+  stampToJSON,
+} from "../utils/formatters.js";
+import { parseStampId } from "../utils/validators.js";
 
 /**
  * Tool for retrieving detailed information about a specific Bitcoin stamp
  */
-export class GetStampTool extends BaseTool<z.input<typeof GetStampParamsSchema>, GetStampParams> {
-  public readonly name = 'get_stamp';
+export class GetStampTool extends BaseTool<
+  z.input<typeof GetStampParamsSchema>,
+  GetStampParams
+> {
+  public readonly name = "get_stamp";
 
   public readonly description =
-    'Retrieve detailed information about a specific Bitcoin stamp by its ID';
+    "Retrieve detailed information about a specific Bitcoin stamp by its ID";
 
-  public readonly inputSchema: MCPTool['inputSchema'] = {
-    type: 'object',
+  public readonly inputSchema: MCPTool["inputSchema"] = {
+    type: "object",
     properties: {
       stamp_id: {
-        type: ['number', 'string'],
-        description: 'The ID of the stamp to retrieve',
+        type: ["number", "string"],
+        description: "The ID of the stamp to retrieve",
       },
       include_base64: {
-        type: 'boolean',
-        description: 'Whether to include base64 image data',
+        type: "boolean",
+        description: "Whether to include base64 image data",
         default: false,
       },
     },
-    required: ['stamp_id'],
+    required: ["stamp_id"],
   };
 
   public readonly schema = GetStampParamsSchema;
 
   public readonly metadata = {
-    version: '1.0.0',
-    tags: ['stamps', 'query'],
+    version: "1.0.0",
+    tags: ["stamps", "query"],
     requiresNetwork: true,
-    apiDependencies: ['stampchain'],
+    apiDependencies: ["stampchain"],
   };
 
   private apiClient: StampchainClient;
@@ -68,9 +79,12 @@ export class GetStampTool extends BaseTool<z.input<typeof GetStampParamsSchema>,
     this.apiClient = apiClient || new StampchainClient();
   }
 
-  public async execute(params: GetStampParams, context?: ToolContext): Promise<ToolResponse> {
+  public async execute(
+    params: GetStampParams,
+    context?: ToolContext,
+  ): Promise<ToolResponse> {
     try {
-      context?.logger?.info('Executing get_stamp tool', { params });
+      context?.logger?.info("Executing get_stamp tool", { params });
 
       // Validate parameters
       const validatedParams = this.validateParams(params);
@@ -83,7 +97,11 @@ export class GetStampTool extends BaseTool<z.input<typeof GetStampParamsSchema>,
       const stamp: Stamp = await client.getStamp(stampId);
 
       if (!stamp) {
-        throw new ToolExecutionError(`Stamp with ID ${stampId} not found`, this.name, { stampId });
+        throw new ToolExecutionError(
+          `Stamp with ID ${stampId} not found`,
+          this.name,
+          { stampId },
+        );
       }
 
       // Format the response
@@ -92,9 +110,12 @@ export class GetStampTool extends BaseTool<z.input<typeof GetStampParamsSchema>,
       });
 
       // Return both formatted text and JSON data
-      return multiResponse({ type: 'text', text: formattedStamp }, stampToJSON(stamp));
+      return multiResponse(
+        { type: "text", text: formattedStamp },
+        stampToJSON(stamp),
+      );
     } catch (error) {
-      context?.logger?.error('Error executing get_stamp tool', { error });
+      context?.logger?.error("Error executing get_stamp tool", { error });
 
       if (error instanceof ValidationError) {
         throw error;
@@ -109,7 +130,11 @@ export class GetStampTool extends BaseTool<z.input<typeof GetStampParamsSchema>,
         throw new ToolExecutionError(error.message, this.name, error);
       }
 
-      throw new ToolExecutionError('Failed to retrieve stamp information', this.name, error);
+      throw new ToolExecutionError(
+        "Failed to retrieve stamp information",
+        this.name,
+        error,
+      );
     }
   }
 }
@@ -121,53 +146,53 @@ export class SearchStampsTool extends BaseTool<
   z.input<typeof SearchStampsParamsSchema>,
   SearchStampsParams
 > {
-  public readonly name = 'search_stamps';
+  public readonly name = "search_stamps";
 
   public readonly description =
-    'Search for Bitcoin stamps with various filtering criteria including creator, collection, and stamp type';
+    "Search for Bitcoin stamps with various filtering criteria including creator, collection, and stamp type";
 
-  public readonly inputSchema: MCPTool['inputSchema'] = {
-    type: 'object',
+  public readonly inputSchema: MCPTool["inputSchema"] = {
+    type: "object",
     properties: {
       query: {
-        type: 'string',
-        description: 'Search query string',
+        type: "string",
+        description: "Search query string",
       },
       creator: {
-        type: 'string',
-        description: 'Filter by creator address',
+        type: "string",
+        description: "Filter by creator address",
       },
       collection_id: {
-        type: 'string',
-        description: 'Filter by collection ID',
+        type: "string",
+        description: "Filter by collection ID",
       },
       cpid: {
-        type: 'string',
-        description: 'Filter by CPID',
+        type: "string",
+        description: "Filter by CPID",
       },
       is_btc_stamp: {
-        type: 'boolean',
-        description: 'Filter for BTC stamps only',
+        type: "boolean",
+        description: "Filter for BTC stamps only",
       },
       is_cursed: {
-        type: 'boolean',
-        description: 'Filter for cursed stamps only',
+        type: "boolean",
+        description: "Filter for cursed stamps only",
       },
       sort_order: {
-        type: 'string',
-        enum: ['ASC', 'DESC'],
-        description: 'Sort order by stamp ID',
-        default: 'DESC',
+        type: "string",
+        enum: ["ASC", "DESC"],
+        description: "Sort order by stamp ID",
+        default: "DESC",
       },
       page: {
-        type: 'number',
-        description: 'Page number',
+        type: "number",
+        description: "Page number",
         minimum: 1,
         default: 1,
       },
       page_size: {
-        type: 'number',
-        description: 'Items per page',
+        type: "number",
+        description: "Items per page",
         minimum: 1,
         maximum: 100,
         default: 20,
@@ -179,10 +204,10 @@ export class SearchStampsTool extends BaseTool<
   public readonly schema = SearchStampsParamsSchema;
 
   public readonly metadata = {
-    version: '1.0.0',
-    tags: ['stamps', 'search', 'query'],
+    version: "1.0.0",
+    tags: ["stamps", "search", "query"],
     requiresNetwork: true,
-    apiDependencies: ['stampchain'],
+    apiDependencies: ["stampchain"],
   };
 
   private apiClient: StampchainClient;
@@ -192,9 +217,12 @@ export class SearchStampsTool extends BaseTool<
     this.apiClient = apiClient || new StampchainClient();
   }
 
-  public async execute(params: SearchStampsParams, context?: ToolContext): Promise<ToolResponse> {
+  public async execute(
+    params: SearchStampsParams,
+    context?: ToolContext,
+  ): Promise<ToolResponse> {
     try {
-      context?.logger?.info('Executing search_stamps tool', { params });
+      context?.logger?.info("Executing search_stamps tool", { params });
 
       // Validate parameters
       const validatedParams = this.validateParams(params);
@@ -226,7 +254,7 @@ export class SearchStampsTool extends BaseTool<
       const stamps: Stamp[] = await client.searchStamps(queryParams);
 
       if (!stamps || stamps.length === 0) {
-        return textResponse('No stamps found matching the search criteria');
+        return textResponse("No stamps found matching the search criteria");
       }
 
       // Since the API returns an array, we need to handle pagination info differently
@@ -247,11 +275,14 @@ export class SearchStampsTool extends BaseTool<
       };
 
       return multiResponse(
-        { type: 'text', text: formattedList },
-        { type: 'text', text: `\nSearch Metadata:\n${JSON.stringify(metadata, null, 2)}` }
+        { type: "text", text: formattedList },
+        {
+          type: "text",
+          text: `\nSearch Metadata:\n${JSON.stringify(metadata, null, 2)}`,
+        },
       );
     } catch (error) {
-      context?.logger?.error('Error executing search_stamps tool', { error });
+      context?.logger?.error("Error executing search_stamps tool", { error });
 
       if (error instanceof ValidationError) {
         throw error;
@@ -266,7 +297,7 @@ export class SearchStampsTool extends BaseTool<
         throw new ToolExecutionError(error.message, this.name, error);
       }
 
-      throw new ToolExecutionError('Failed to search stamps', this.name, error);
+      throw new ToolExecutionError("Failed to search stamps", this.name, error);
     }
   }
 }
@@ -278,16 +309,17 @@ export class GetRecentStampsTool extends BaseTool<
   z.input<typeof GetRecentStampsParamsSchema>,
   GetRecentStampsParams
 > {
-  public readonly name = 'get_recent_stamps';
+  public readonly name = "get_recent_stamps";
 
-  public readonly description = 'Retrieve the most recently created Bitcoin stamps';
+  public readonly description =
+    "Retrieve the most recently created Bitcoin stamps";
 
-  public readonly inputSchema: MCPTool['inputSchema'] = {
-    type: 'object',
+  public readonly inputSchema: MCPTool["inputSchema"] = {
+    type: "object",
     properties: {
       limit: {
-        type: 'number',
-        description: 'Number of recent stamps to retrieve',
+        type: "number",
+        description: "Number of recent stamps to retrieve",
         minimum: 1,
         maximum: 100,
         default: 20,
@@ -299,10 +331,10 @@ export class GetRecentStampsTool extends BaseTool<
   public readonly schema = GetRecentStampsParamsSchema;
 
   public readonly metadata = {
-    version: '1.0.0',
-    tags: ['stamps', 'recent'],
+    version: "1.0.0",
+    tags: ["stamps", "recent"],
     requiresNetwork: true,
-    apiDependencies: ['stampchain'],
+    apiDependencies: ["stampchain"],
   };
 
   private apiClient: StampchainClient;
@@ -314,17 +346,17 @@ export class GetRecentStampsTool extends BaseTool<
 
   public async execute(
     params: GetRecentStampsParams,
-    context?: ToolContext
+    context?: ToolContext,
   ): Promise<ToolResponse> {
     try {
-      context?.logger?.info('Executing get_recent_stamps tool', { params });
+      context?.logger?.info("Executing get_recent_stamps tool", { params });
 
       // Validate parameters
       const validatedParams = this.validateParams(params);
 
       // Get recent stamps by searching with sort order DESC
       const queryParams = {
-        sort_order: 'DESC' as const,
+        sort_order: "DESC" as const,
         page: 1,
         page_size: validatedParams.limit,
       };
@@ -335,12 +367,12 @@ export class GetRecentStampsTool extends BaseTool<
       const stamps: Stamp[] = await client.searchStamps(queryParams);
 
       if (!stamps || stamps.length === 0) {
-        return textResponse('No recent stamps found');
+        return textResponse("No recent stamps found");
       }
 
       // Create a summary of recent stamps
       const lines = [`${stamps.length} Most Recent Stamps:`];
-      lines.push('---');
+      lines.push("---");
 
       stamps.forEach((stamp, index) => {
         lines.push(`${index + 1}. Stamp #${stamp.stamp}`);
@@ -351,12 +383,14 @@ export class GetRecentStampsTool extends BaseTool<
         if (stamp.floorPrice) {
           lines.push(`   Floor Price: ${stamp.floorPrice} BTC`);
         }
-        lines.push('');
+        lines.push("");
       });
 
-      return textResponse(lines.join('\n'));
+      return textResponse(lines.join("\n"));
     } catch (error) {
-      context?.logger?.error('Error executing get_recent_stamps tool', { error });
+      context?.logger?.error("Error executing get_recent_stamps tool", {
+        error,
+      });
 
       if (error instanceof ValidationError) {
         throw error;
@@ -371,7 +405,11 @@ export class GetRecentStampsTool extends BaseTool<
         throw new ToolExecutionError(error.message, this.name, error);
       }
 
-      throw new ToolExecutionError('Failed to retrieve recent stamps', this.name, error);
+      throw new ToolExecutionError(
+        "Failed to retrieve recent stamps",
+        this.name,
+        error,
+      );
     }
   }
 }
@@ -383,48 +421,48 @@ export class GetRecentSalesTool extends BaseTool<
   z.input<typeof GetRecentSalesParamsSchema>,
   GetRecentSalesParams
 > {
-  public readonly name = 'get_recent_sales';
+  public readonly name = "get_recent_sales";
 
   public readonly description =
-    'Retrieve recent stamp sales with enhanced transaction details (v2.3 feature)';
+    "Retrieve recent stamp sales with enhanced transaction details (v2.3 feature)";
 
-  public readonly inputSchema: MCPTool['inputSchema'] = {
-    type: 'object',
+  public readonly inputSchema: MCPTool["inputSchema"] = {
+    type: "object",
     properties: {
       stamp_id: {
-        type: 'number',
-        description: 'Filter by specific stamp ID',
+        type: "number",
+        description: "Filter by specific stamp ID",
       },
       dayRange: {
-        type: 'number',
-        description: 'Number of days to look back for sales',
+        type: "number",
+        description: "Number of days to look back for sales",
         minimum: 1,
         maximum: 365,
         default: 30,
       },
       fullDetails: {
-        type: 'boolean',
-        description: 'Enable enhanced transaction information',
+        type: "boolean",
+        description: "Enable enhanced transaction information",
         default: false,
       },
       page: {
-        type: 'number',
-        description: 'Page number',
+        type: "number",
+        description: "Page number",
         minimum: 1,
         default: 1,
       },
       page_size: {
-        type: 'number',
-        description: 'Items per page',
+        type: "number",
+        description: "Items per page",
         minimum: 1,
         maximum: 100,
         default: 20,
       },
       sort_order: {
-        type: 'string',
-        enum: ['ASC', 'DESC'],
-        description: 'Sort order by timestamp',
-        default: 'DESC',
+        type: "string",
+        enum: ["ASC", "DESC"],
+        description: "Sort order by timestamp",
+        default: "DESC",
       },
     },
     required: [],
@@ -433,10 +471,10 @@ export class GetRecentSalesTool extends BaseTool<
   public readonly schema = GetRecentSalesParamsSchema;
 
   public readonly metadata = {
-    version: '1.0.0',
-    tags: ['stamps', 'sales', 'market', 'v2.3'],
+    version: "1.0.0",
+    tags: ["stamps", "sales", "market", "v2.3"],
     requiresNetwork: true,
-    apiDependencies: ['stampchain'],
+    apiDependencies: ["stampchain"],
   };
 
   private apiClient: StampchainClient;
@@ -446,9 +484,12 @@ export class GetRecentSalesTool extends BaseTool<
     this.apiClient = apiClient || new StampchainClient();
   }
 
-  public async execute(params: GetRecentSalesParams, context?: ToolContext): Promise<ToolResponse> {
+  public async execute(
+    params: GetRecentSalesParams,
+    context?: ToolContext,
+  ): Promise<ToolResponse> {
     try {
-      context?.logger?.info('Executing get_recent_sales tool', { params });
+      context?.logger?.info("Executing get_recent_sales tool", { params });
 
       // Validate parameters
       const validatedParams = this.validateParams(params);
@@ -460,22 +501,23 @@ export class GetRecentSalesTool extends BaseTool<
       const features = client.getFeatureAvailability();
       if (!features.recentSales) {
         return textResponse(
-          'Recent sales data is not available in the current API version. Please upgrade to v2.3 or later.'
+          "Recent sales data is not available in the current API version. Please upgrade to v2.3 or later.",
         );
       }
 
       // Get recent sales data
-      const salesData: RecentSalesResponse = await client.getRecentSales(validatedParams);
+      const salesData: RecentSalesResponse =
+        await client.getRecentSales(validatedParams);
 
       if (!salesData.data || salesData.data.length === 0) {
-        return textResponse('No recent sales found for the specified criteria');
+        return textResponse("No recent sales found for the specified criteria");
       }
 
       // Format the response
       const lines = [
         `Recent Sales (${salesData.data.length} results, ${validatedParams.dayRange} days):`,
       ];
-      lines.push('---');
+      lines.push("---");
 
       salesData.data.forEach((sale, index) => {
         lines.push(`${index + 1}. Stamp #${sale.stamp_id}`);
@@ -494,19 +536,23 @@ export class GetRecentSalesTool extends BaseTool<
         if (sale.dispenser_address) {
           lines.push(`   Dispenser: ${sale.dispenser_address}`);
         }
-        lines.push('');
+        lines.push("");
       });
 
       // Add metadata
-      lines.push('Metadata:');
+      lines.push("Metadata:");
       lines.push(`- Day Range: ${salesData.metadata.dayRange} days`);
-      lines.push(`- Last Updated: ${new Date(salesData.metadata.lastUpdated).toISOString()}`);
+      lines.push(
+        `- Last Updated: ${new Date(salesData.metadata.lastUpdated).toISOString()}`,
+      );
       lines.push(`- Total Results: ${salesData.metadata.total}`);
       lines.push(`- Last Block: ${salesData.last_block}`);
 
-      return textResponse(lines.join('\n'));
+      return textResponse(lines.join("\n"));
     } catch (error) {
-      context?.logger?.error('Error executing get_recent_sales tool', { error });
+      context?.logger?.error("Error executing get_recent_sales tool", {
+        error,
+      });
 
       if (error instanceof ValidationError) {
         throw error;
@@ -521,7 +567,11 @@ export class GetRecentSalesTool extends BaseTool<
         throw new ToolExecutionError(error.message, this.name, error);
       }
 
-      throw new ToolExecutionError('Failed to retrieve recent sales data', this.name, error);
+      throw new ToolExecutionError(
+        "Failed to retrieve recent sales data",
+        this.name,
+        error,
+      );
     }
   }
 }
@@ -533,47 +583,47 @@ export class GetMarketDataTool extends BaseTool<
   z.input<typeof GetMarketDataParamsSchema>,
   GetMarketDataParams
 > {
-  public readonly name = 'get_market_data';
+  public readonly name = "get_market_data";
 
   public readonly description =
-    'Retrieve market data for stamps with trading activity indicators (v2.3 feature)';
+    "Retrieve market data for stamps with trading activity indicators (v2.3 feature)";
 
-  public readonly inputSchema: MCPTool['inputSchema'] = {
-    type: 'object',
+  public readonly inputSchema: MCPTool["inputSchema"] = {
+    type: "object",
     properties: {
       stamp_id: {
-        type: 'number',
-        description: 'Filter by specific stamp ID',
+        type: "number",
+        description: "Filter by specific stamp ID",
       },
       activity_level: {
-        type: 'string',
-        enum: ['HOT', 'WARM', 'COOL', 'DORMANT', 'COLD'],
-        description: 'Filter by trading activity level',
+        type: "string",
+        enum: ["HOT", "WARM", "COOL", "DORMANT", "COLD"],
+        description: "Filter by trading activity level",
       },
       min_floor_price: {
-        type: 'number',
-        description: 'Minimum floor price in BTC',
+        type: "number",
+        description: "Minimum floor price in BTC",
         minimum: 0,
       },
       max_floor_price: {
-        type: 'number',
-        description: 'Maximum floor price in BTC',
+        type: "number",
+        description: "Maximum floor price in BTC",
         minimum: 0,
       },
       include_volume_data: {
-        type: 'boolean',
-        description: 'Include volume data in response',
+        type: "boolean",
+        description: "Include volume data in response",
         default: true,
       },
       page: {
-        type: 'number',
-        description: 'Page number',
+        type: "number",
+        description: "Page number",
         minimum: 1,
         default: 1,
       },
       page_size: {
-        type: 'number',
-        description: 'Items per page',
+        type: "number",
+        description: "Items per page",
         minimum: 1,
         maximum: 100,
         default: 20,
@@ -585,10 +635,10 @@ export class GetMarketDataTool extends BaseTool<
   public readonly schema = GetMarketDataParamsSchema;
 
   public readonly metadata = {
-    version: '1.0.0',
-    tags: ['stamps', 'market', 'trading', 'v2.3'],
+    version: "1.0.0",
+    tags: ["stamps", "market", "trading", "v2.3"],
     requiresNetwork: true,
-    apiDependencies: ['stampchain'],
+    apiDependencies: ["stampchain"],
   };
 
   private apiClient: StampchainClient;
@@ -598,9 +648,12 @@ export class GetMarketDataTool extends BaseTool<
     this.apiClient = apiClient || new StampchainClient();
   }
 
-  public async execute(params: GetMarketDataParams, context?: ToolContext): Promise<ToolResponse> {
+  public async execute(
+    params: GetMarketDataParams,
+    context?: ToolContext,
+  ): Promise<ToolResponse> {
     try {
-      context?.logger?.info('Executing get_market_data tool', { params });
+      context?.logger?.info("Executing get_market_data tool", { params });
 
       // Validate parameters
       const validatedParams = this.validateParams(params);
@@ -612,7 +665,7 @@ export class GetMarketDataTool extends BaseTool<
       const features = client.getFeatureAvailability();
       if (!features.marketData) {
         return textResponse(
-          'Market data is not available in the current API version. Please upgrade to v2.3 or later.'
+          "Market data is not available in the current API version. Please upgrade to v2.3 or later.",
         );
       }
 
@@ -620,23 +673,25 @@ export class GetMarketDataTool extends BaseTool<
       const marketData = await client.getMarketData(validatedParams);
 
       if (!marketData.data || marketData.data.length === 0) {
-        return textResponse('No market data found for the specified criteria');
+        return textResponse("No market data found for the specified criteria");
       }
 
       // Format the response
       const lines = [`Market Data (${marketData.data.length} results):`];
-      lines.push('---');
+      lines.push("---");
 
       marketData.data.forEach((data: StampMarketData, index: number) => {
         lines.push(`${index + 1}. Market Data Entry`);
-        lines.push(`   Floor Price: ${data.floorPriceBTC || 'N/A'} BTC`);
+        lines.push(`   Floor Price: ${data.floorPriceBTC || "N/A"} BTC`);
         if (data.floorPriceUSD) {
           lines.push(`   Floor Price USD: $${data.floorPriceUSD.toFixed(2)}`);
         }
         // Note: marketCapUSD not available in v2.3 marketData object
         lines.push(`   Activity Level: ${data.activityLevel}`);
         if (data.lastActivityTime) {
-          lines.push(`   Last Activity: ${new Date(data.lastActivityTime * 1000).toISOString()}`);
+          lines.push(
+            `   Last Activity: ${new Date(data.lastActivityTime * 1000).toISOString()}`,
+          );
         }
         if (data.volume24hBTC) {
           lines.push(`   24h Volume: ${data.volume24hBTC} BTC`);
@@ -647,19 +702,19 @@ export class GetMarketDataTool extends BaseTool<
         if (data.lastSaleBuyerAddress) {
           lines.push(`   Last Buyer: ${data.lastSaleBuyerAddress}`);
         }
-        lines.push('');
+        lines.push("");
       });
 
       // Add metadata
-      lines.push('Metadata:');
+      lines.push("Metadata:");
       lines.push(`- Total Results: ${marketData.total}`);
       lines.push(`- Page: ${marketData.page}`);
       lines.push(`- Page Size: ${marketData.limit}`);
       lines.push(`- Last Block: ${marketData.last_block}`);
 
-      return textResponse(lines.join('\n'));
+      return textResponse(lines.join("\n"));
     } catch (error) {
-      context?.logger?.error('Error executing get_market_data tool', { error });
+      context?.logger?.error("Error executing get_market_data tool", { error });
 
       if (error instanceof ValidationError) {
         throw error;
@@ -674,7 +729,11 @@ export class GetMarketDataTool extends BaseTool<
         throw new ToolExecutionError(error.message, this.name, error);
       }
 
-      throw new ToolExecutionError('Failed to retrieve market data', this.name, error);
+      throw new ToolExecutionError(
+        "Failed to retrieve market data",
+        this.name,
+        error,
+      );
     }
   }
 }
@@ -686,28 +745,29 @@ export class GetStampMarketDataTool extends BaseTool<
   z.input<typeof GetStampMarketDataParamsSchema>,
   GetStampMarketDataParams
 > {
-  public readonly name = 'get_stamp_market_data';
+  public readonly name = "get_stamp_market_data";
 
-  public readonly description = 'Retrieve detailed market data for a specific stamp (v2.3 feature)';
+  public readonly description =
+    "Retrieve detailed market data for a specific stamp (v2.3 feature)";
 
-  public readonly inputSchema: MCPTool['inputSchema'] = {
-    type: 'object',
+  public readonly inputSchema: MCPTool["inputSchema"] = {
+    type: "object",
     properties: {
       stamp_id: {
-        type: ['number', 'string'],
-        description: 'The ID of the stamp to get market data for',
+        type: ["number", "string"],
+        description: "The ID of the stamp to get market data for",
       },
     },
-    required: ['stamp_id'],
+    required: ["stamp_id"],
   };
 
   public readonly schema = GetStampMarketDataParamsSchema;
 
   public readonly metadata = {
-    version: '1.0.0',
-    tags: ['stamps', 'market', 'trading', 'v2.3'],
+    version: "1.0.0",
+    tags: ["stamps", "market", "trading", "v2.3"],
     requiresNetwork: true,
-    apiDependencies: ['stampchain'],
+    apiDependencies: ["stampchain"],
   };
 
   private apiClient: StampchainClient;
@@ -719,10 +779,10 @@ export class GetStampMarketDataTool extends BaseTool<
 
   public async execute(
     params: GetStampMarketDataParams,
-    context?: ToolContext
+    context?: ToolContext,
   ): Promise<ToolResponse> {
     try {
-      context?.logger?.info('Executing get_stamp_market_data tool', { params });
+      context?.logger?.info("Executing get_stamp_market_data tool", { params });
 
       // Validate parameters
       const validatedParams = this.validateParams(params);
@@ -734,22 +794,26 @@ export class GetStampMarketDataTool extends BaseTool<
       const features = client.getFeatureAvailability();
       if (!features.marketData) {
         return textResponse(
-          'Market data is not available in the current API version. Please upgrade to v2.3 or later.'
+          "Market data is not available in the current API version. Please upgrade to v2.3 or later.",
         );
       }
 
       // Get stamp market data
-      const marketData: StampMarketData = await client.getStampMarketData(validatedParams.stamp_id);
+      const marketData: StampMarketData = await client.getStampMarketData(
+        validatedParams.stamp_id,
+      );
 
       if (!marketData) {
-        return textResponse(`No market data found for stamp ${validatedParams.stamp_id}`);
+        return textResponse(
+          `No market data found for stamp ${validatedParams.stamp_id}`,
+        );
       }
 
       // Format the response
       const lines = [`Market Data for Stamp #${validatedParams.stamp_id}:`];
-      lines.push('---');
+      lines.push("---");
 
-      lines.push(`Floor Price: ${marketData.floorPriceBTC || 'N/A'} BTC`);
+      lines.push(`Floor Price: ${marketData.floorPriceBTC || "N/A"} BTC`);
       if (marketData.floorPriceUSD) {
         lines.push(`Floor Price USD: $${marketData.floorPriceUSD.toFixed(2)}`);
       }
@@ -757,7 +821,9 @@ export class GetStampMarketDataTool extends BaseTool<
 
       lines.push(`Activity Level: ${marketData.activityLevel}`);
       if (marketData.lastActivityTime) {
-        lines.push(`Last Activity: ${new Date(marketData.lastActivityTime * 1000).toISOString()}`);
+        lines.push(
+          `Last Activity: ${new Date(marketData.lastActivityTime * 1000).toISOString()}`,
+        );
       }
 
       if (marketData.volume24hBTC) {
@@ -771,8 +837,8 @@ export class GetStampMarketDataTool extends BaseTool<
       }
 
       if (marketData.lastSaleTxHash) {
-        lines.push('');
-        lines.push('Last Sale Details:');
+        lines.push("");
+        lines.push("Last Sale Details:");
         lines.push(`- Transaction: ${marketData.lastSaleTxHash}`);
         if (marketData.lastSaleBuyerAddress) {
           lines.push(`- Buyer: ${marketData.lastSaleBuyerAddress}`);
@@ -788,9 +854,11 @@ export class GetStampMarketDataTool extends BaseTool<
         }
       }
 
-      return textResponse(lines.join('\n'));
+      return textResponse(lines.join("\n"));
     } catch (error) {
-      context?.logger?.error('Error executing get_stamp_market_data tool', { error });
+      context?.logger?.error("Error executing get_stamp_market_data tool", {
+        error,
+      });
 
       if (error instanceof ValidationError) {
         throw error;
@@ -805,7 +873,11 @@ export class GetStampMarketDataTool extends BaseTool<
         throw new ToolExecutionError(error.message, this.name, error);
       }
 
-      throw new ToolExecutionError('Failed to retrieve stamp market data', this.name, error);
+      throw new ToolExecutionError(
+        "Failed to retrieve stamp market data",
+        this.name,
+        error,
+      );
     }
   }
 }
