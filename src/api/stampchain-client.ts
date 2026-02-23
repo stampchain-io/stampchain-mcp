@@ -1,6 +1,10 @@
-import axios, { AxiosInstance, AxiosError, type AxiosRequestConfig } from 'axios';
-import axiosRetry from 'axios-retry';
-import { Logger } from '../utils/logger.js';
+import axios, {
+  AxiosInstance,
+  AxiosError,
+  type AxiosRequestConfig,
+} from "axios";
+import axiosRetry from "axios-retry";
+import { Logger } from "../utils/logger.js";
 import {
   type MCPError,
   InvalidParametersError,
@@ -10,7 +14,7 @@ import {
   NetworkError,
   TimeoutError,
   StampchainAPIError,
-} from '../utils/errors.js';
+} from "../utils/errors.js";
 import type {
   Stamp,
   StampResponse,
@@ -30,7 +34,7 @@ import type {
   RecentSalesQueryParams,
   MarketDataQueryParams,
   StampMarketData,
-} from './types.js';
+} from "./types.js";
 
 export interface StampchainClientConfig {
   baseURL?: string;
@@ -45,19 +49,20 @@ export class StampchainClient {
   private client: AxiosInstance;
   private logger: Logger;
   private apiVersion: string;
-  private requestTimers: Map<string, { startTime: number; requestId: string }> = new Map();
+  private requestTimers: Map<string, { startTime: number; requestId: string }> =
+    new Map();
 
   constructor(config?: StampchainClientConfig) {
     const {
-      baseURL = 'https://stampchain.io/api/v2',
+      baseURL = "https://stampchain.io/api/v2",
       apiKey,
       timeout = 30000,
       retries = 3,
       retryDelay = 1000,
-      apiVersion = '2.3',
+      apiVersion = "2.3",
     } = config || {};
 
-    this.logger = new Logger('StampchainClient');
+    this.logger = new Logger("StampchainClient");
     this.apiVersion = apiVersion;
 
     // Create axios instance with base configuration
@@ -65,9 +70,9 @@ export class StampchainClient {
       baseURL,
       timeout,
       headers: {
-        'Content-Type': 'application/json',
-        'X-API-Version': apiVersion,
-        ...(apiKey && { 'X-API-Key': apiKey }),
+        "Content-Type": "application/json",
+        "X-API-Version": apiVersion,
+        ...(apiKey && { "X-API-Key": apiKey }),
       },
     });
 
@@ -76,7 +81,9 @@ export class StampchainClient {
       retries,
       retryDelay: (retryCount) => {
         const delay = retryDelay * Math.pow(2, retryCount - 1);
-        this.logger.info(`Retrying request (attempt ${retryCount})...`, { delay });
+        this.logger.info(`Retrying request (attempt ${retryCount})...`, {
+          delay,
+        });
         return delay;
       },
       retryCondition: (error) => {
@@ -99,9 +106,9 @@ export class StampchainClient {
         this.logger.startTimer(requestId);
 
         // Store requestId in headers for retrieval later
-        config.headers['X-Request-ID'] = requestId;
+        config.headers["X-Request-ID"] = requestId;
 
-        this.logger.debug('Making API request', {
+        this.logger.debug("Making API request", {
           method: config.method,
           url: config.url,
           params: config.params,
@@ -110,15 +117,15 @@ export class StampchainClient {
         return config;
       },
       (error: unknown) => {
-        this.logger.error('Request error', { error: String(error) });
+        this.logger.error("Request error", { error: String(error) });
         return Promise.reject(error);
-      }
+      },
     );
 
     // Add response interceptor for logging, error handling, and performance tracking
     this.client.interceptors.response.use(
       (response) => {
-        const requestId = response.config.headers['X-Request-ID'] as string;
+        const requestId = response.config.headers["X-Request-ID"] as string;
         const timerData = this.requestTimers.get(requestId);
 
         if (requestId && timerData) {
@@ -131,16 +138,18 @@ export class StampchainClient {
           this.requestTimers.delete(requestId);
         }
 
-        this.logger.debug('API response received', {
+        this.logger.debug("API response received", {
           status: response.status,
           url: response.config.url,
           requestId,
-          duration: timerData ? `${Date.now() - timerData.startTime}ms` : undefined,
+          duration: timerData
+            ? `${Date.now() - timerData.startTime}ms`
+            : undefined,
         });
         return response;
       },
       (error: AxiosError<APIErrorResponse>) => {
-        const requestId = error.config?.headers?.['X-Request-ID'] as string;
+        const requestId = error.config?.headers?.["X-Request-ID"] as string;
         const timerData = this.requestTimers.get(requestId);
 
         if (requestId && timerData) {
@@ -153,16 +162,18 @@ export class StampchainClient {
           this.requestTimers.delete(requestId);
         }
 
-        this.logger.error('API request failed', {
+        this.logger.error("API request failed", {
           status: error.response?.status,
           url: error.config?.url,
           requestId,
-          duration: timerData ? `${Date.now() - timerData.startTime}ms` : undefined,
+          duration: timerData
+            ? `${Date.now() - timerData.startTime}ms`
+            : undefined,
           error: error.message,
         });
 
         return Promise.reject(this.handleApiError(error));
-      }
+      },
     );
   }
 
@@ -171,21 +182,22 @@ export class StampchainClient {
    */
   private handleApiError(error: AxiosError<APIErrorResponse>): MCPError {
     const { response } = error;
-    const endpoint = response?.config?.url || 'unknown';
+    const endpoint = response?.config?.url || "unknown";
 
     if (!response) {
       // Network error
-      if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
+      if (error.code === "ECONNABORTED" || error.message.includes("timeout")) {
         return new TimeoutError(30000, endpoint);
       }
       return new NetworkError(`Network error for ${endpoint}`, error.code);
     }
 
     const { status, data } = response;
-    const errorMessage = data?.error || data?.message || error.message || 'Unknown error';
+    const errorMessage =
+      data?.error || data?.message || error.message || "Unknown error";
 
     // Version-specific error handling
-    if (status === 400 && errorMessage.includes('version')) {
+    if (status === 400 && errorMessage.includes("version")) {
       this.logger.warn(`API version ${this.apiVersion} may not be supported`, {
         error: errorMessage,
       });
@@ -196,7 +208,7 @@ export class StampchainClient {
       case 400:
         return new InvalidParametersError(errorMessage);
       case 404:
-        return new ResourceNotFoundError('resource', endpoint);
+        return new ResourceNotFoundError("resource", endpoint);
       case 429:
         return new RateLimitError();
       case 500:
@@ -212,8 +224,10 @@ export class StampchainClient {
   /**
    * Perform automatic version fallback if current version fails
    */
-  private async attemptVersionFallback(originalError: AxiosError): Promise<void> {
-    const fallbackVersions = ['2.2', '2.1'];
+  private async attemptVersionFallback(
+    originalError: AxiosError,
+  ): Promise<void> {
+    const fallbackVersions = ["2.2", "2.1"];
 
     for (const version of fallbackVersions) {
       if (version === this.apiVersion) continue;
@@ -222,13 +236,15 @@ export class StampchainClient {
         const isCompatible = await this.testVersionCompatibility(version);
         if (isCompatible) {
           this.logger.warn(
-            `Falling back to API version ${version} due to error with ${this.apiVersion}`
+            `Falling back to API version ${version} due to error with ${this.apiVersion}`,
           );
           this.setApiVersion(version);
           return;
         }
       } catch (fallbackError) {
-        this.logger.debug(`Version ${version} fallback failed`, { error: fallbackError });
+        this.logger.debug(`Version ${version} fallback failed`, {
+          error: fallbackError,
+        });
       }
     }
 
@@ -244,10 +260,14 @@ export class StampchainClient {
       const versionInfo = await this.getAvailableVersions();
 
       // Check if our current version is supported
-      const currentVersionInfo = versionInfo.versions.find((v) => v.version === this.apiVersion);
+      const currentVersionInfo = versionInfo.versions.find(
+        (v) => v.version === this.apiVersion,
+      );
 
       if (!currentVersionInfo) {
-        this.logger.warn(`API version ${this.apiVersion} not found in available versions`);
+        this.logger.warn(
+          `API version ${this.apiVersion} not found in available versions`,
+        );
         // Fall back to the current version from server
         this.setApiVersion(versionInfo.current);
         return;
@@ -255,16 +275,18 @@ export class StampchainClient {
 
       // Check if current version is deprecated or end-of-life
       if (
-        currentVersionInfo.status === 'deprecated' ||
-        currentVersionInfo.status === 'end-of-life'
+        currentVersionInfo.status === "deprecated" ||
+        currentVersionInfo.status === "end-of-life"
       ) {
         this.logger.warn(
-          `API version ${this.apiVersion} is ${currentVersionInfo.status}, consider upgrading`
+          `API version ${this.apiVersion} is ${currentVersionInfo.status}, consider upgrading`,
         );
 
         // If deprecated, optionally upgrade to current version
-        if (currentVersionInfo.status === 'end-of-life') {
-          this.logger.info(`Upgrading to current API version ${versionInfo.current}`);
+        if (currentVersionInfo.status === "end-of-life") {
+          this.logger.info(
+            `Upgrading to current API version ${versionInfo.current}`,
+          );
           this.setApiVersion(versionInfo.current);
         }
       }
@@ -272,15 +294,19 @@ export class StampchainClient {
       // Test compatibility with current version
       const isCompatible = await this.testVersionCompatibility(this.apiVersion);
       if (!isCompatible) {
-        this.logger.warn(`API version ${this.apiVersion} compatibility test failed`);
+        this.logger.warn(
+          `API version ${this.apiVersion} compatibility test failed`,
+        );
         await this.attemptVersionFallback(
-          new Error('Version compatibility test failed') as AxiosError
+          new Error("Version compatibility test failed") as AxiosError,
         );
       }
 
-      this.logger.info(`Successfully initialized with API version ${this.apiVersion}`);
+      this.logger.info(
+        `Successfully initialized with API version ${this.apiVersion}`,
+      );
     } catch (error) {
-      this.logger.error('Version negotiation failed', { error });
+      this.logger.error("Version negotiation failed", { error });
       // Continue with original version if negotiation fails
     }
   }
@@ -311,7 +337,7 @@ export class StampchainClient {
    */
   private async executeWithFallback<T>(
     requestFn: () => Promise<T>,
-    fallbackFn?: () => Promise<T>
+    fallbackFn?: () => Promise<T>,
   ): Promise<T> {
     try {
       return await requestFn();
@@ -325,7 +351,7 @@ export class StampchainClient {
         } catch (fallbackError) {
           // If fallback function is provided, try it
           if (fallbackFn) {
-            this.logger.info('Attempting fallback implementation');
+            this.logger.info("Attempting fallback implementation");
             return await fallbackFn();
           }
           throw fallbackError;
@@ -347,7 +373,9 @@ export class StampchainClient {
    * Search stamps with query parameters
    */
   async searchStamps(params: StampQueryParams = {}): Promise<Stamp[]> {
-    const response = await this.client.get<StampListResponse>('/stamps', { params });
+    const response = await this.client.get<StampListResponse>("/stamps", {
+      params,
+    });
     return response.data.data;
   }
 
@@ -358,22 +386,28 @@ export class StampchainClient {
     const params: StampQueryParams = {
       limit,
     };
-    const response = await this.client.get<StampListResponse>('/stamps', { params });
+    const response = await this.client.get<StampListResponse>("/stamps", {
+      params,
+    });
     return response.data.data;
   }
 
   /**
    * Get recent sales data (v2.3 feature)
    */
-  async getRecentSales(params: RecentSalesQueryParams = {}): Promise<RecentSalesResponse> {
+  async getRecentSales(
+    params: RecentSalesQueryParams = {},
+  ): Promise<RecentSalesResponse> {
     const features = this.getFeatureAvailability();
 
     if (!features.recentSales) {
       // Fallback for older API versions - use regular stamps endpoint
-      this.logger.info('Recent sales not available in this API version, using fallback');
+      this.logger.info(
+        "Recent sales not available in this API version, using fallback",
+      );
       const stamps = await this.searchStamps({
         limit: params.page_size || 20,
-        sort_order: params.sort_order || 'DESC',
+        sort_order: params.sort_order || "DESC",
       });
 
       // Transform to match RecentSalesResponse format
@@ -382,7 +416,8 @@ export class StampchainClient {
           tx_hash: stamp.tx_hash,
           block_index: stamp.block_index,
           stamp_id: stamp.stamp || 0,
-          price_btc: typeof stamp.floorPrice === 'number' ? stamp.floorPrice : 0,
+          price_btc:
+            typeof stamp.floorPrice === "number" ? stamp.floorPrice : 0,
           price_usd: stamp.floorPriceUSD || null,
           timestamp: stamp.block_index, // Use block_index as timestamp approximation
         })),
@@ -397,12 +432,14 @@ export class StampchainClient {
 
     return this.executeWithFallback(
       () =>
-        this.client.get<RecentSalesResponse>('/stamps/recentSales', { params }).then((r) => r.data),
+        this.client
+          .get<RecentSalesResponse>("/stamps/recentSales", { params })
+          .then((r) => r.data),
       async () => {
         // Fallback implementation for when v2.3 endpoint fails
         const stamps = await this.searchStamps({
           limit: params.page_size || 20,
-          sort_order: params.sort_order || 'DESC',
+          sort_order: params.sort_order || "DESC",
         });
 
         return {
@@ -410,7 +447,8 @@ export class StampchainClient {
             tx_hash: stamp.tx_hash,
             block_index: stamp.block_index,
             stamp_id: stamp.stamp || 0,
-            price_btc: typeof stamp.floorPrice === 'number' ? stamp.floorPrice : 0,
+            price_btc:
+              typeof stamp.floorPrice === "number" ? stamp.floorPrice : 0,
             price_usd: stamp.floorPriceUSD || null,
             timestamp: stamp.block_index,
           })),
@@ -421,7 +459,7 @@ export class StampchainClient {
           },
           last_block: stamps[0]?.block_index || 0,
         };
-      }
+      },
     );
   }
 
@@ -435,7 +473,7 @@ export class StampchainClient {
     limit: number;
     total: number;
   }> {
-    const response = await this.client.get('/stamps/marketData', { params });
+    const response = await this.client.get("/stamps/marketData", { params });
     return response.data;
   }
 
@@ -444,7 +482,7 @@ export class StampchainClient {
    */
   async getStampMarketData(stampId: number): Promise<StampMarketData> {
     const response = await this.client.get<{ data: StampMarketData }>(
-      `/stamps/${stampId}/marketData`
+      `/stamps/${stampId}/marketData`,
     );
     return response.data.data;
   }
@@ -453,15 +491,22 @@ export class StampchainClient {
    * Get a specific collection by ID
    */
   async getCollection(collectionId: string): Promise<CollectionResponse> {
-    const response = await this.client.get<CollectionResponse>(`/collections/${collectionId}`);
+    const response = await this.client.get<CollectionResponse>(
+      `/collections/${collectionId}`,
+    );
     return response.data;
   }
 
   /**
    * Search collections with query parameters
    */
-  async searchCollections(params: CollectionQueryParams = {}): Promise<CollectionResponse[]> {
-    const response = await this.client.get<CollectionListResponse>('/collections', { params });
+  async searchCollections(
+    params: CollectionQueryParams = {},
+  ): Promise<CollectionResponse[]> {
+    const response = await this.client.get<CollectionListResponse>(
+      "/collections",
+      { params },
+    );
     return response.data.data;
   }
 
@@ -477,7 +522,9 @@ export class StampchainClient {
    * Search SRC-20 tokens with query parameters
    */
   async searchTokens(params: TokenQueryParams = {}): Promise<TokenResponse[]> {
-    const response = await this.client.get<TokenListResponse>('/src20', { params });
+    const response = await this.client.get<TokenListResponse>("/src20", {
+      params,
+    });
     return response.data.data;
   }
 
@@ -485,7 +532,9 @@ export class StampchainClient {
    * Get stamps from a specific block
    */
   async getBlock(blockIndex: number): Promise<BlockResponse> {
-    const response = await this.client.get<BlockResponse>(`/block/${blockIndex}`);
+    const response = await this.client.get<BlockResponse>(
+      `/block/${blockIndex}`,
+    );
     return response.data;
   }
 
@@ -493,7 +542,36 @@ export class StampchainClient {
    * Get stamps owned by a specific address
    */
   async getBalance(address: string): Promise<BalanceResponse> {
-    const response = await this.client.get<BalanceResponse>(`/balance/${address}`);
+    const response = await this.client.get<BalanceResponse>(
+      `/balance/${address}`,
+    );
+    return response.data;
+  }
+
+  /**
+   * Get SRC-20 token balances for a specific address
+   */
+  async getSrc20Balance(address: string): Promise<{
+    address: string;
+    balances: Array<{ tick: string; amt: string; block_time: string }>;
+  }> {
+    const response = await this.client.get(`/src20/balance/${address}`);
+    return response.data;
+  }
+
+  /**
+   * Get balance for a specific SRC-20 token and address
+   */
+  async getSrc20TokenBalance(
+    address: string,
+    tick: string,
+  ): Promise<{
+    address: string;
+    tick: string;
+    amt: string;
+    block_time: string;
+  }> {
+    const response = await this.client.get(`/src20/balance/${address}/${tick}`);
     return response.data;
   }
 
@@ -518,7 +596,7 @@ export class StampchainClient {
   setApiVersion(version: string): void {
     this.apiVersion = version;
     if (this.client.defaults.headers) {
-      this.client.defaults.headers['X-API-Version'] = version;
+      this.client.defaults.headers["X-API-Version"] = version;
     }
     this.logger.info(`API version updated to ${version}`);
   }
@@ -536,7 +614,7 @@ export class StampchainClient {
       endOfLife?: string;
     }>;
   }> {
-    const response = await this.client.get('/versions');
+    const response = await this.client.get("/versions");
     return response.data;
   }
 
@@ -549,15 +627,17 @@ export class StampchainClient {
         baseURL: this.client.defaults.baseURL,
         timeout: this.client.defaults.timeout,
         headers: {
-          'Content-Type': 'application/json',
-          'X-API-Version': version,
+          "Content-Type": "application/json",
+          "X-API-Version": version,
         },
       });
 
-      await tempClient.get('/health');
+      await tempClient.get("/health");
       return true;
     } catch (error) {
-      this.logger.warn(`Version ${version} compatibility test failed`, { error });
+      this.logger.warn(`Version ${version} compatibility test failed`, {
+        error,
+      });
       return false;
     }
   }
