@@ -3,13 +3,16 @@
  * Provides middleware functionality for request/response processing
  */
 
-import type { Request, Result } from '@modelcontextprotocol/sdk/types.js';
-import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
-import { createLogger, type Logger } from '../utils/logger.js';
-import type { ServerConfig } from '../config/index.js';
+import type { Request, Result } from "@modelcontextprotocol/sdk/types.js";
+import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
+import { createLogger, type Logger } from "../utils/logger.js";
+import type { ServerConfig } from "../config/index.js";
 
 export type MiddlewareNext = () => Promise<Result>;
-export type Middleware = (request: Request, next: MiddlewareNext) => Promise<Result>;
+export type Middleware = (
+  request: Request,
+  next: MiddlewareNext,
+) => Promise<Result>;
 
 /**
  * Middleware manager for protocol handlers
@@ -19,7 +22,7 @@ export class MiddlewareManager {
   private logger: Logger;
 
   constructor(config: ServerConfig) {
-    this.logger = createLogger('middleware', { level: config.logging.level });
+    this.logger = createLogger("middleware", { level: config.logging.level });
   }
 
   /**
@@ -27,7 +30,7 @@ export class MiddlewareManager {
    */
   use(middleware: Middleware): void {
     this.middlewares.push(middleware);
-    this.logger.debug('Added middleware', {
+    this.logger.debug("Added middleware", {
       total: this.middlewares.length,
     });
   }
@@ -35,7 +38,10 @@ export class MiddlewareManager {
   /**
    * Execute middleware stack
    */
-  async execute(request: Request, handler: () => Promise<Result>): Promise<Result> {
+  async execute(
+    request: Request,
+    handler: () => Promise<Result>,
+  ): Promise<Result> {
     let index = 0;
 
     const next: MiddlewareNext = async () => {
@@ -55,7 +61,7 @@ export class MiddlewareManager {
    */
   clear(): void {
     this.middlewares = [];
-    this.logger.debug('Cleared all middleware');
+    this.logger.debug("Cleared all middleware");
   }
 }
 
@@ -67,7 +73,7 @@ export function createLoggingMiddleware(logger: Logger): Middleware {
     const startTime = Date.now();
     const requestId = Math.random().toString(36).substring(7);
 
-    logger.debug('Request received', {
+    logger.debug("Request received", {
       id: requestId,
       method: request.method,
       params: request.params,
@@ -77,7 +83,7 @@ export function createLoggingMiddleware(logger: Logger): Middleware {
       const result = await next();
       const duration = Date.now() - startTime;
 
-      logger.info('Request completed', {
+      logger.info("Request completed", {
         id: requestId,
         method: request.method,
         duration,
@@ -88,7 +94,7 @@ export function createLoggingMiddleware(logger: Logger): Middleware {
     } catch (error) {
       const duration = Date.now() - startTime;
 
-      logger.error('Request failed', {
+      logger.error("Request failed", {
         id: requestId,
         method: request.method,
         duration,
@@ -105,7 +111,7 @@ export function createLoggingMiddleware(logger: Logger): Middleware {
  */
 export function createRateLimitMiddleware(
   maxRequests: number = 100,
-  windowMs: number = 60000
+  windowMs: number = 60000,
 ): Middleware {
   const requests = new Map<string, number[]>();
 
@@ -125,7 +131,7 @@ export function createRateLimitMiddleware(
     if (timestamps.length >= maxRequests) {
       throw new McpError(
         ErrorCode.InvalidRequest,
-        `Rate limit exceeded. Maximum ${maxRequests} requests per ${windowMs / 1000} seconds.`
+        `Rate limit exceeded. Maximum ${maxRequests} requests per ${windowMs / 1000} seconds.`,
       );
     }
 
@@ -141,15 +147,17 @@ export function createRateLimitMiddleware(
 /**
  * Error handling middleware factory
  */
-export function createErrorHandlingMiddleware(config: ServerConfig): Middleware {
-  const logger = createLogger('error-handler', { level: config.logging.level });
+export function createErrorHandlingMiddleware(
+  config: ServerConfig,
+): Middleware {
+  const logger = createLogger("error-handler", { level: config.logging.level });
 
   return async (request: Request, next: MiddlewareNext): Promise<Result> => {
     try {
       return await next();
     } catch (error) {
       // Log the error
-      logger.error('Unhandled error in request processing', {
+      logger.error("Unhandled error in request processing", {
         method: request.method,
         error: error instanceof Error ? error.message : String(error),
         ...(config.development.enableStackTraces && error instanceof Error
@@ -164,7 +172,7 @@ export function createErrorHandlingMiddleware(config: ServerConfig): Middleware 
 
       throw new McpError(
         ErrorCode.InternalError,
-        error instanceof Error ? error.message : 'An unexpected error occurred'
+        error instanceof Error ? error.message : "An unexpected error occurred",
       );
     }
   };
@@ -176,13 +184,19 @@ export function createErrorHandlingMiddleware(config: ServerConfig): Middleware 
 export function createValidationMiddleware(): Middleware {
   return async (request: Request, next: MiddlewareNext): Promise<Result> => {
     // Basic request validation
-    if (!request.method || typeof request.method !== 'string') {
-      throw new McpError(ErrorCode.InvalidRequest, 'Invalid request: method is required');
+    if (!request.method || typeof request.method !== "string") {
+      throw new McpError(
+        ErrorCode.InvalidRequest,
+        "Invalid request: method is required",
+      );
     }
 
     // Method-specific validation
-    if (request.method === 'tools/call' && !request.params?.name) {
-      throw new McpError(ErrorCode.InvalidParams, 'Tool name is required for tools/call');
+    if (request.method === "tools/call" && !request.params?.name) {
+      throw new McpError(
+        ErrorCode.InvalidParams,
+        "Tool name is required for tools/call",
+      );
     }
 
     return next();
@@ -224,7 +238,8 @@ export function createMetricsMiddleware(): Middleware {
 
       // Calculate average
       metrics.averageResponseTime =
-        metrics.responseTimes.reduce((a, b) => a + b, 0) / metrics.responseTimes.length;
+        metrics.responseTimes.reduce((a, b) => a + b, 0) /
+        metrics.responseTimes.length;
 
       return result;
     } catch (error) {
@@ -238,14 +253,14 @@ export function createMetricsMiddleware(): Middleware {
  * Create default middleware stack
  */
 export function createDefaultMiddleware(config: ServerConfig): Middleware[] {
-  const logger = createLogger('protocol', { level: config.logging.level });
+  const logger = createLogger("protocol", { level: config.logging.level });
 
   return [
     createValidationMiddleware(),
     createLoggingMiddleware(logger),
     createRateLimitMiddleware(
       config.performance.maxConcurrentRequests * 10, // Allow 10x concurrent as total
-      60000 // 1 minute window
+      60000, // 1 minute window
     ),
     createErrorHandlingMiddleware(config),
     createMetricsMiddleware(),

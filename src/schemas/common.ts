@@ -3,7 +3,7 @@
  * These schemas provide shared validation and type definitions
  */
 
-import { z } from 'zod';
+import { z } from "zod";
 
 /**
  * Schema for API error responses
@@ -39,19 +39,24 @@ export const BlockInfoSchema = z.object({
  */
 export const BitcoinAddressSchema = z
   .string()
-  .regex(/^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,62}$/, 'Invalid Bitcoin address format');
+  .regex(
+    /^(bc1|[13])[a-zA-HJ-NP-Z0-9]{25,62}$/,
+    "Invalid Bitcoin address format",
+  );
 
 /**
  * Schema for transaction hash validation
  */
 export const TransactionHashSchema = z
   .string()
-  .regex(/^[a-fA-F0-9]{64}$/, 'Invalid transaction hash format');
+  .regex(/^[a-fA-F0-9]{64}$/, "Invalid transaction hash format");
 
 /**
  * Schema for CPID validation
  */
-export const CPIDSchema = z.string().regex(/^[A-Za-z0-9]+$/, 'Invalid CPID format');
+export const CPIDSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9]+$/, "Invalid CPID format");
 
 /**
  * Schema for timestamp validation (ISO 8601)
@@ -64,7 +69,7 @@ export const TimestampSchema = z.string().datetime();
 export const CommonQueryParamsSchema = z.object({
   page: z.number().int().positive().optional().default(1),
   page_size: z.number().int().positive().max(100).optional().default(20),
-  sort_order: z.enum(['ASC', 'DESC']).optional().default('DESC'),
+  sort_order: z.enum(["ASC", "DESC"]).optional().default("DESC"),
 });
 
 /**
@@ -81,7 +86,9 @@ export const APIResponseWrapperSchema = <T extends z.ZodType>(dataSchema: T) =>
 /**
  * Utility function to create a paginated response schema
  */
-export const createPaginatedResponseSchema = <T extends z.ZodType>(itemSchema: T) =>
+export const createPaginatedResponseSchema = <T extends z.ZodType>(
+  itemSchema: T,
+) =>
   z.object({
     items: z.array(itemSchema),
     pagination: PaginationSchema,

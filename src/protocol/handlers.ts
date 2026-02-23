@@ -13,16 +13,16 @@ import type {
   GetPromptRequest,
   CompleteRequest,
   SetLevelRequest,
-} from '@modelcontextprotocol/sdk/types.js';
-import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
-import type { ToolRegistry } from '../tools/registry.js';
-import type { ToolContext } from '../interfaces/tool.js';
-import { createLogger, type Logger } from '../utils/logger.js';
-import { ValidationError, ToolExecutionError } from '../utils/errors.js';
-import { globalPerformanceMonitor } from '../utils/performance-monitor.js';
-import type { ServerConfig } from '../config/index.js';
-import type { StampchainClient } from '../api/stampchain-client.js';
-import { MiddlewareManager, createDefaultMiddleware } from './middleware.js';
+} from "@modelcontextprotocol/sdk/types.js";
+import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
+import type { ToolRegistry } from "../tools/registry.js";
+import type { ToolContext } from "../interfaces/tool.js";
+import { createLogger, type Logger } from "../utils/logger.js";
+import { ValidationError, ToolExecutionError } from "../utils/errors.js";
+import { globalPerformanceMonitor } from "../utils/performance-monitor.js";
+import type { ServerConfig } from "../config/index.js";
+import type { StampchainClient } from "../api/stampchain-client.js";
+import { MiddlewareManager, createDefaultMiddleware } from "./middleware.js";
 
 export interface ProtocolHandlerOptions {
   toolRegistry: ToolRegistry;
@@ -48,12 +48,13 @@ export class ProtocolHandlers {
     this.config = options.config;
     this.logger =
       options.logger ||
-      createLogger('protocol', {
+      createLogger("protocol", {
         level: options.config.logging.level,
       });
 
     // Initialize middleware
-    this.middleware = options.middleware || new MiddlewareManager(options.config);
+    this.middleware =
+      options.middleware || new MiddlewareManager(options.config);
 
     // Add default middleware if none provided
     if (!options.middleware) {
@@ -66,32 +67,35 @@ export class ProtocolHandlers {
    * Handle tool listing requests
    */
   handleListTools(_request: ListToolsRequest): Result {
-    const timerId = globalPerformanceMonitor.startTimer('protocol_tools/list');
+    const timerId = globalPerformanceMonitor.startTimer("protocol_tools/list");
 
-    this.logger.debug('Handling list tools request');
+    this.logger.debug("Handling list tools request");
 
     try {
       const tools = this.toolRegistry.getMCPTools();
 
-      this.logger.info('Listed tools', {
+      this.logger.info("Listed tools", {
         count: tools.length,
         categories: this.toolRegistry.getCategories(),
       });
 
       // Record performance metrics
-      globalPerformanceMonitor.recordMetric('tools_listed', tools.length);
-      globalPerformanceMonitor.recordRequestRate('tools/list', 'success');
-      globalPerformanceMonitor.endTimer(timerId, { status: 'success' });
+      globalPerformanceMonitor.recordMetric("tools_listed", tools.length);
+      globalPerformanceMonitor.recordRequestRate("tools/list", "success");
+      globalPerformanceMonitor.endTimer(timerId, { status: "success" });
 
       return { tools };
     } catch (error) {
-      globalPerformanceMonitor.recordRequestRate('tools/list', 'error');
+      globalPerformanceMonitor.recordRequestRate("tools/list", "error");
       globalPerformanceMonitor.endTimer(timerId, {
-        status: 'error',
-        errorType: error instanceof Error ? error.constructor.name : 'Unknown',
+        status: "error",
+        errorType: error instanceof Error ? error.constructor.name : "Unknown",
       });
-      this.logger.error('Failed to list tools', { error });
-      throw new McpError(ErrorCode.InternalError, 'Failed to list available tools');
+      this.logger.error("Failed to list tools", { error });
+      throw new McpError(
+        ErrorCode.InternalError,
+        "Failed to list available tools",
+      );
     }
   }
 
@@ -101,16 +105,19 @@ export class ProtocolHandlers {
   async handleCallTool(request: CallToolRequest): Promise<Result> {
     const { name: toolName, arguments: args } = request.params;
 
-    this.logger.debug('Handling tool call request', {
+    this.logger.debug("Handling tool call request", {
       tool: toolName,
       hasArgs: !!args,
     });
 
     // Start performance timers
     const performanceKey = `tool_execution_${toolName}`;
-    const protocolTimerId = globalPerformanceMonitor.startTimer('protocol_tools/call', {
-      toolName,
-    });
+    const protocolTimerId = globalPerformanceMonitor.startTimer(
+      "protocol_tools/call",
+      {
+        toolName,
+      },
+    );
     this.logger.startTimer(performanceKey);
 
     try {
@@ -128,7 +135,9 @@ export class ProtocolHandlers {
 
       // Enable performance logging for tool context logger
       if (context.logger) {
-        context.logger.setPerformanceLogging(this.config.development.enableDebugLogs);
+        context.logger.setPerformanceLogging(
+          this.config.development.enableDebugLogs,
+        );
       }
 
       // Execute the tool with performance monitoring
@@ -136,31 +145,35 @@ export class ProtocolHandlers {
       const result = await globalPerformanceMonitor.monitorToolExecution(
         toolName,
         () => tool.execute(args || {}, context),
-        { hasArgs: !!args }
+        { hasArgs: !!args },
       );
       const duration = Date.now() - startTime;
 
       // End performance timers
       this.logger.endTimer(performanceKey, {
         contentItems: result.content.length,
-        hasTextContent: result.content.some((item) => item.type === 'text'),
-        hasImageContent: result.content.some((item) => item.type === 'image'),
+        hasTextContent: result.content.some((item) => item.type === "text"),
+        hasImageContent: result.content.some((item) => item.type === "image"),
       });
 
       globalPerformanceMonitor.endTimer(protocolTimerId, {
         toolName,
-        status: 'success',
+        status: "success",
         contentItems: result.content.length.toString(),
       });
 
       // Record additional performance metrics
-      globalPerformanceMonitor.recordMetric('tool_content_items', result.content.length, {
-        toolName,
-        contentItems: result.content.length.toString(),
-      });
-      globalPerformanceMonitor.recordRequestRate('tools/call', 'success');
+      globalPerformanceMonitor.recordMetric(
+        "tool_content_items",
+        result.content.length,
+        {
+          toolName,
+          contentItems: result.content.length.toString(),
+        },
+      );
+      globalPerformanceMonitor.recordRequestRate("tools/call", "success");
 
-      this.logger.info('Tool executed successfully', {
+      this.logger.info("Tool executed successfully", {
         tool: toolName,
         duration: `${duration}ms`,
         contentItems: result.content.length,
@@ -175,22 +188,22 @@ export class ProtocolHandlers {
       // End performance timers even on error
       this.logger.endTimer(performanceKey, {
         error: true,
-        errorType: error instanceof Error ? error.constructor.name : 'Unknown',
+        errorType: error instanceof Error ? error.constructor.name : "Unknown",
       });
 
       globalPerformanceMonitor.endTimer(protocolTimerId, {
         toolName,
-        status: 'error',
-        errorType: error instanceof Error ? error.constructor.name : 'Unknown',
+        status: "error",
+        errorType: error instanceof Error ? error.constructor.name : "Unknown",
       });
 
       // Record error metrics
-      globalPerformanceMonitor.recordRequestRate('tools/call', 'error');
+      globalPerformanceMonitor.recordRequestRate("tools/call", "error");
 
-      this.logger.error('Tool execution failed', {
+      this.logger.error("Tool execution failed", {
         tool: toolName,
         error: error instanceof Error ? error.message : String(error),
-        errorType: error instanceof Error ? error.constructor.name : 'Unknown',
+        errorType: error instanceof Error ? error.constructor.name : "Unknown",
         ...(this.config.development.enableStackTraces && error instanceof Error
           ? { stack: error.stack }
           : {}),
@@ -200,13 +213,22 @@ export class ProtocolHandlers {
       if (error instanceof McpError) {
         throw error;
       } else if (error instanceof ValidationError) {
-        throw new McpError(ErrorCode.InvalidParams, `Validation Error: ${error.message}`);
+        throw new McpError(
+          ErrorCode.InvalidParams,
+          `Validation Error: ${error.message}`,
+        );
       } else if (error instanceof ToolExecutionError) {
-        throw new McpError(ErrorCode.InternalError, `Execution Error: ${error.message}`);
+        throw new McpError(
+          ErrorCode.InternalError,
+          `Execution Error: ${error.message}`,
+        );
       } else if (error instanceof Error) {
         throw new McpError(ErrorCode.InternalError, error.message);
       } else {
-        throw new McpError(ErrorCode.InternalError, 'An unknown error occurred');
+        throw new McpError(
+          ErrorCode.InternalError,
+          "An unknown error occurred",
+        );
       }
     }
   }
@@ -215,7 +237,7 @@ export class ProtocolHandlers {
    * Handle resource listing requests (not implemented for this server)
    */
   handleListResources(_request: ListResourcesRequest): Result {
-    this.logger.debug('Handling list resources request');
+    this.logger.debug("Handling list resources request");
 
     // This server doesn't provide resources, only tools
     return { resources: [] };
@@ -225,13 +247,13 @@ export class ProtocolHandlers {
    * Handle resource reading requests (not implemented for this server)
    */
   handleReadResource(request: ReadResourceRequest): Result {
-    this.logger.debug('Handling read resource request', {
+    this.logger.debug("Handling read resource request", {
       uri: request.params.uri,
     });
 
     throw new McpError(
       ErrorCode.MethodNotFound,
-      'Resource reading is not supported by this server'
+      "Resource reading is not supported by this server",
     );
   }
 
@@ -239,7 +261,7 @@ export class ProtocolHandlers {
    * Handle prompt listing requests (not implemented for this server)
    */
   handleListPrompts(_request: ListPromptsRequest): Result {
-    this.logger.debug('Handling list prompts request');
+    this.logger.debug("Handling list prompts request");
 
     // This server doesn't provide prompts, only tools
     return { prompts: [] };
@@ -249,13 +271,13 @@ export class ProtocolHandlers {
    * Handle prompt retrieval requests (not implemented for this server)
    */
   handleGetPrompt(request: GetPromptRequest): Result {
-    this.logger.debug('Handling get prompt request', {
+    this.logger.debug("Handling get prompt request", {
       name: request.params.name,
     });
 
     throw new McpError(
       ErrorCode.MethodNotFound,
-      'Prompt retrieval is not supported by this server'
+      "Prompt retrieval is not supported by this server",
     );
   }
 
@@ -263,9 +285,12 @@ export class ProtocolHandlers {
    * Handle completion requests (not implemented for this server)
    */
   handleComplete(_request: CompleteRequest): Result {
-    this.logger.debug('Handling completion request');
+    this.logger.debug("Handling completion request");
 
-    throw new McpError(ErrorCode.MethodNotFound, 'Completion is not supported by this server');
+    throw new McpError(
+      ErrorCode.MethodNotFound,
+      "Completion is not supported by this server",
+    );
   }
 
   /**
@@ -274,13 +299,13 @@ export class ProtocolHandlers {
   handleSetLevel(notification: SetLevelRequest): void {
     const { level } = notification.params;
 
-    this.logger.info('Changing log level', {
+    this.logger.info("Changing log level", {
       from: this.config.logging.level,
       to: level,
     });
 
     // Update logger level
-    this.logger = createLogger('protocol', { level });
+    this.logger = createLogger("protocol", { level });
 
     // Note: In a full implementation, you'd update all loggers
     // This is a simplified version
@@ -338,12 +363,12 @@ export class ProtocolHandlers {
     name: string;
     version: string;
     protocolVersion: string;
-    capabilities: ReturnType<ProtocolHandlers['getCapabilities']>;
+    capabilities: ReturnType<ProtocolHandlers["getCapabilities"]>;
   } {
     return {
       name: this.config.name,
       version: this.config.version,
-      protocolVersion: '1.0',
+      protocolVersion: "1.0",
       capabilities: this.getCapabilities(),
     };
   }

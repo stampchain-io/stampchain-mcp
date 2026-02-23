@@ -2,9 +2,9 @@
  * Recursive stamp parser for analyzing JavaScript and HTML content
  */
 
-import { createLogger } from './logger.js';
-import * as zlib from 'node:zlib';
-import { promisify } from 'node:util';
+import { createLogger } from "./logger.js";
+import * as zlib from "node:zlib";
+import { promisify } from "node:util";
 import type {
   StampDependency,
   DetectedPattern,
@@ -13,158 +13,158 @@ import type {
   CodeStructure,
   SecurityAnalysis,
   PerformanceAnalysis,
-} from '../schemas/recursive-stamps.js';
+} from "../schemas/recursive-stamps.js";
 
-const logger = createLogger('RecursiveStampParser');
+const logger = createLogger("RecursiveStampParser");
 const gunzip = promisify(zlib.gunzip);
 
 export class RecursiveStampParser {
   private patterns: PatternDefinition[] = [
     // Core recursive patterns (highest priority)
     {
-      name: 'Direct Script Loading',
+      name: "Direct Script Loading",
       regex: /<script\s+src\s*=\s*["']\/s\/[A-Za-z0-9]+["']/,
       confidence: 0.95,
-      category: 'recursive',
-      description: 'Direct script tag loading from /s/ endpoint',
+      category: "recursive",
+      description: "Direct script tag loading from /s/ endpoint",
     },
     {
-      name: 'Append Framework Dynamic Loading',
+      name: "Append Framework Dynamic Loading",
       regex: /await\s+t\.(js|html)\(\s*\[/,
       confidence: 0.9,
-      category: 'recursive',
-      description: 'Append framework dynamic loading pattern',
+      category: "recursive",
+      description: "Append framework dynamic loading pattern",
     },
     {
-      name: 'Canvas + Recursive',
+      name: "Canvas + Recursive",
       regex: /<canvas[^>]*>[\s\S]*\/s\/[A-Za-z0-9]+/,
       confidence: 0.85,
-      category: 'recursive',
-      description: 'Canvas graphics with recursive stamp references',
+      category: "recursive",
+      description: "Canvas graphics with recursive stamp references",
     },
     {
-      name: 'HTML Document + Recursive',
+      name: "HTML Document + Recursive",
       regex: /<!DOCTYPE\s+html>[\s\S]*\/s\/[A-Za-z0-9]+/,
       confidence: 0.8,
-      category: 'recursive',
-      description: 'Full HTML document with recursive references',
+      category: "recursive",
+      description: "Full HTML document with recursive references",
     },
 
     // Framework patterns
     {
-      name: 'Append Framework',
+      name: "Append Framework",
       regex: /new\s+Append\(\)/,
       confidence: 0.9,
-      category: 'framework',
-      description: 'Uses the Append framework for recursive loading',
+      category: "framework",
+      description: "Uses the Append framework for recursive loading",
     },
 
     // Loading patterns
     {
-      name: 'Async Loading Pattern',
+      name: "Async Loading Pattern",
       regex: /await\s+t\.(js|html)\(/,
       confidence: 0.8,
-      category: 'loading',
-      description: 'Asynchronously loads content from other stamps',
+      category: "loading",
+      description: "Asynchronously loads content from other stamps",
     },
     {
-      name: 'Dynamic Script Loading',
+      name: "Dynamic Script Loading",
       regex: /document\.createElement\("script"\)/,
       confidence: 0.8,
-      category: 'loading',
-      description: 'Dynamically loads JavaScript from other stamps',
+      category: "loading",
+      description: "Dynamically loads JavaScript from other stamps",
     },
     {
-      name: 'Deferred Loading',
+      name: "Deferred Loading",
       regex: /defer|async\s+src=/,
       confidence: 0.6,
-      category: 'loading',
-      description: 'Uses deferred or async script loading',
+      category: "loading",
+      description: "Uses deferred or async script loading",
     },
 
     // Execution patterns
     {
-      name: 'Window OnLoad Handler',
+      name: "Window OnLoad Handler",
       regex: /window\.onload\s*=/,
       confidence: 0.6,
-      category: 'execution',
-      description: 'Executes code after window loads',
+      category: "execution",
+      description: "Executes code after window loads",
     },
     {
-      name: 'Callback Pattern',
+      name: "Callback Pattern",
       regex: /appendCB\s*=\s*async\s*\(\)/,
       confidence: 0.7,
-      category: 'execution',
-      description: 'Uses callback pattern for async operations',
+      category: "execution",
+      description: "Uses callback pattern for async operations",
     },
 
     // Error handling patterns
     {
-      name: 'Try-Catch Error Handling',
+      name: "Try-Catch Error Handling",
       regex: /try\s*{[\s\S]*?}\s*catch\s*\(/,
       confidence: 0.7,
-      category: 'error_handling',
-      description: 'Implements error handling for recursive loading',
+      category: "error_handling",
+      description: "Implements error handling for recursive loading",
     },
     {
-      name: 'Console Error Logging',
+      name: "Console Error Logging",
       regex: /console\.(error|warn|log)/,
       confidence: 0.5,
-      category: 'error_handling',
-      description: 'Uses console logging for debugging',
+      category: "error_handling",
+      description: "Uses console logging for debugging",
     },
 
     // Composition patterns
     {
-      name: 'Canvas Graphics',
+      name: "Canvas Graphics",
       regex: /<canvas[^>]*>|getContext\s*\(\s*["']2d["']\s*\)/,
       confidence: 0.8,
-      category: 'composition',
-      description: 'Uses HTML5 Canvas for graphics',
+      category: "composition",
+      description: "Uses HTML5 Canvas for graphics",
     },
     {
-      name: 'SVG Graphics',
+      name: "SVG Graphics",
       regex: /<svg[^>]*>|SVG/,
       confidence: 0.8,
-      category: 'composition',
-      description: 'Uses SVG for vector graphics',
+      category: "composition",
+      description: "Uses SVG for vector graphics",
     },
     {
-      name: 'DOM Manipulation',
+      name: "DOM Manipulation",
       regex: /document\.(body|head)\.appendChild|createElement/,
       confidence: 0.6,
-      category: 'composition',
-      description: 'Dynamically manipulates DOM elements',
+      category: "composition",
+      description: "Dynamically manipulates DOM elements",
     },
     {
-      name: 'Event Handling',
+      name: "Event Handling",
       regex: /addEventListener|onclick|onload/,
       confidence: 0.5,
-      category: 'composition',
-      description: 'Handles user or system events',
+      category: "composition",
+      description: "Handles user or system events",
     },
 
     // Optimization patterns
     {
-      name: 'Gzip Compression',
+      name: "Gzip Compression",
       regex: /H4sIA|gzip|compress/,
       confidence: 0.9,
-      category: 'optimization',
-      description: 'Uses gzip compression for data efficiency',
+      category: "optimization",
+      description: "Uses gzip compression for data efficiency",
     },
     {
-      name: 'Caching Strategy',
+      name: "Caching Strategy",
       regex: /cache|localStorage|sessionStorage/,
       confidence: 0.7,
-      category: 'optimization',
-      description: 'Implements client-side caching',
+      category: "optimization",
+      description: "Implements client-side caching",
     },
     {
-      name: 'Performance Throttling',
+      name: "Performance Throttling",
       regex: /debounce|throttle|requestAnimationFrame/,
       confidence: 0.8,
-      category: 'optimization',
-      description: 'Uses performance optimization techniques',
+      category: "optimization",
+      description: "Uses performance optimization techniques",
     },
   ];
 
@@ -172,7 +172,7 @@ export class RecursiveStampParser {
    * Parse JavaScript code to extract dependencies and patterns
    */
   parseJavaScript(code: string): ParsedJavaScript {
-    logger.debug('Parsing JavaScript code', { codeLength: code.length });
+    logger.debug("Parsing JavaScript code", { codeLength: code.length });
 
     const dependencies: StampDependency[] = [];
     const patterns: DetectedPattern[] = [];
@@ -185,23 +185,26 @@ export class RecursiveStampParser {
       while ((match = jsCallRegex.exec(code)) !== null) {
         dependencies.push({
           cpid: match[1],
-          type: 'javascript',
-          loadMethod: 't.js',
+          type: "javascript",
+          loadMethod: "t.js",
           isResolved: false,
         });
-        logger.debug('Found t.js dependency', { cpid: match[1] });
+        logger.debug("Found t.js dependency", { cpid: match[1] });
       }
 
       // Extract t.html() calls - these load HTML/template data
-      const htmlCallRegex = /await\s+t\.html\(\s*\[\s*"([^"]+)"\s*\]\s*,?\s*(\d+)?\s*\)/g;
+      const htmlCallRegex =
+        /await\s+t\.html\(\s*\[\s*"([^"]+)"\s*\]\s*,?\s*(\d+)?\s*\)/g;
       while ((match = htmlCallRegex.exec(code)) !== null) {
         dependencies.push({
           cpid: match[1], // This is actually compressed HTML data, not CPID
-          type: 'html',
-          loadMethod: 't.html',
+          type: "html",
+          loadMethod: "t.html",
           isResolved: false,
         });
-        logger.debug('Found t.html dependency', { dataLength: match[1].length });
+        logger.debug("Found t.html dependency", {
+          dataLength: match[1].length,
+        });
       }
 
       // Extract script src references to /s/ endpoint
@@ -209,23 +212,26 @@ export class RecursiveStampParser {
       while ((match = scriptSrcRegex.exec(code)) !== null) {
         dependencies.push({
           cpid: match[1],
-          type: 'script_src',
-          loadMethod: 'script_tag',
+          type: "script_src",
+          loadMethod: "script_tag",
           isResolved: false,
         });
-        logger.debug('Found script src dependency', { cpid: match[1] });
+        logger.debug("Found script src dependency", { cpid: match[1] });
       }
 
       // Extract setAttribute calls for script sources
-      const setAttributeRegex = /setAttribute\s*\(\s*["']src["']\s*,\s*["']\/s\/([^"']+)["']\s*\)/g;
+      const setAttributeRegex =
+        /setAttribute\s*\(\s*["']src["']\s*,\s*["']\/s\/([^"']+)["']\s*\)/g;
       while ((match = setAttributeRegex.exec(code)) !== null) {
         dependencies.push({
           cpid: match[1],
-          type: 'script_src',
-          loadMethod: 'script_tag',
+          type: "script_src",
+          loadMethod: "script_tag",
           isResolved: false,
         });
-        logger.debug('Found setAttribute script dependency', { cpid: match[1] });
+        logger.debug("Found setAttribute script dependency", {
+          cpid: match[1],
+        });
       }
 
       // Detect patterns
@@ -239,11 +245,14 @@ export class RecursiveStampParser {
             description: pattern.description,
             matches: matches || [],
           });
-          logger.debug('Detected pattern', { name: pattern.name, confidence: pattern.confidence });
+          logger.debug("Detected pattern", {
+            name: pattern.name,
+            confidence: pattern.confidence,
+          });
         }
       }
 
-      logger.info('JavaScript parsing completed', {
+      logger.info("JavaScript parsing completed", {
         dependencyCount: dependencies.length,
         patternCount: patterns.length,
       });
@@ -251,15 +260,17 @@ export class RecursiveStampParser {
       return {
         dependencies,
         patterns,
-        usesAppendFramework: patterns.some((p) => p.name === 'Append Framework'),
-        hasAsyncLoading: code.includes('await'),
-        hasErrorHandling: code.includes('try') && code.includes('catch'),
+        usesAppendFramework: patterns.some(
+          (p) => p.name === "Append Framework",
+        ),
+        hasAsyncLoading: code.includes("await"),
+        hasErrorHandling: code.includes("try") && code.includes("catch"),
         codeStructure,
       };
     } catch (error) {
-      logger.error('Error parsing JavaScript', { error });
+      logger.error("Error parsing JavaScript", { error });
       throw new Error(
-        `Failed to parse JavaScript: ${error instanceof Error ? error.message : String(error)}`
+        `Failed to parse JavaScript: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
@@ -284,7 +295,8 @@ export class RecursiveStampParser {
     }
 
     // Extract arrow functions assigned to variables
-    const arrowFunctionRegex = /([a-zA-Z_$][a-zA-Z0-9_$]*)\s*=\s*(?:async\s+)?\([^)]*\)\s*=>/g;
+    const arrowFunctionRegex =
+      /([a-zA-Z_$][a-zA-Z0-9_$]*)\s*=\s*(?:async\s+)?\([^)]*\)\s*=>/g;
     while ((match = arrowFunctionRegex.exec(code)) !== null) {
       functions.push(match[1]);
     }
@@ -308,15 +320,15 @@ export class RecursiveStampParser {
    * Decompress HTML data if it's gzipped
    */
   async decompressHtmlData(base64Data: string): Promise<string> {
-    logger.debug('Decompressing HTML data', { dataLength: base64Data.length });
+    logger.debug("Decompressing HTML data", { dataLength: base64Data.length });
 
     try {
       // Check if it's gzipped (starts with H4sI which is gzip header in base64)
-      if (base64Data.startsWith('H4sI')) {
-        const buffer = Buffer.from(base64Data, 'base64');
+      if (base64Data.startsWith("H4sI")) {
+        const buffer = Buffer.from(base64Data, "base64");
         const decompressed = await gunzip(buffer);
-        const result = decompressed.toString('utf8');
-        logger.debug('Successfully decompressed gzipped data', {
+        const result = decompressed.toString("utf8");
+        logger.debug("Successfully decompressed gzipped data", {
           originalLength: base64Data.length,
           decompressedLength: result.length,
         });
@@ -324,11 +336,13 @@ export class RecursiveStampParser {
       }
 
       // Otherwise, try to decode as regular base64
-      const result = Buffer.from(base64Data, 'base64').toString('utf8');
-      logger.debug('Decoded as regular base64', { decodedLength: result.length });
+      const result = Buffer.from(base64Data, "base64").toString("utf8");
+      logger.debug("Decoded as regular base64", {
+        decodedLength: result.length,
+      });
       return result;
     } catch (error) {
-      logger.error('Error decompressing HTML data', { error });
+      logger.error("Error decompressing HTML data", { error });
       return `[Error decompressing data: ${error instanceof Error ? error.message : String(error)}]`;
     }
   }
@@ -337,13 +351,19 @@ export class RecursiveStampParser {
    * Analyze code structure for recursive stamp features
    */
   analyzeCodeStructure(code: string): CodeStructure {
-    const hasJavaScript = code.includes('<script>') || code.includes('javascript:');
-    const hasHTML = code.includes('<html>') || code.includes('<!DOCTYPE');
-    const usesAppendFramework = code.includes('new Append()') || code.includes('appendCB');
-    const isRecursive = code.includes('/s/') || code.includes('t.js(') || code.includes('t.html(');
+    const hasJavaScript =
+      code.includes("<script>") || code.includes("javascript:");
+    const hasHTML = code.includes("<html>") || code.includes("<!DOCTYPE");
+    const usesAppendFramework =
+      code.includes("new Append()") || code.includes("appendCB");
+    const isRecursive =
+      code.includes("/s/") ||
+      code.includes("t.js(") ||
+      code.includes("t.html(");
     const hasAsyncLoading =
-      code.includes('await') && (code.includes('t.js') || code.includes('t.html'));
-    const hasErrorHandling = code.includes('try') && code.includes('catch');
+      code.includes("await") &&
+      (code.includes("t.js") || code.includes("t.html"));
+    const hasErrorHandling = code.includes("try") && code.includes("catch");
 
     return {
       hasJavaScript,
@@ -360,27 +380,30 @@ export class RecursiveStampParser {
    */
   analyzeCodeSecurity(code: string): SecurityAnalysis {
     const risks: string[] = [];
-    let riskLevel: 'low' | 'medium' | 'high' = 'low';
+    let riskLevel: "low" | "medium" | "high" = "low";
 
     // Check for potentially dangerous patterns
     const dangerousPatterns = [
-      { pattern: /eval\s*\(/, risk: 'Code execution via eval()' },
-      { pattern: /Function\s*\(/, risk: 'Dynamic function creation' },
-      { pattern: /document\.write\s*\(/, risk: 'Document write injection' },
-      { pattern: /innerHTML\s*=/, risk: 'HTML injection via innerHTML' },
-      { pattern: /outerHTML\s*=/, risk: 'HTML injection via outerHTML' },
-      { pattern: /location\s*=/, risk: 'Location manipulation' },
-      { pattern: /window\.open\s*\(/, risk: 'Popup window creation' },
-      { pattern: /XMLHttpRequest|fetch\s*\(/, risk: 'External network requests' },
+      { pattern: /eval\s*\(/, risk: "Code execution via eval()" },
+      { pattern: /Function\s*\(/, risk: "Dynamic function creation" },
+      { pattern: /document\.write\s*\(/, risk: "Document write injection" },
+      { pattern: /innerHTML\s*=/, risk: "HTML injection via innerHTML" },
+      { pattern: /outerHTML\s*=/, risk: "HTML injection via outerHTML" },
+      { pattern: /location\s*=/, risk: "Location manipulation" },
+      { pattern: /window\.open\s*\(/, risk: "Popup window creation" },
+      {
+        pattern: /XMLHttpRequest|fetch\s*\(/,
+        risk: "External network requests",
+      },
     ];
 
     for (const { pattern, risk } of dangerousPatterns) {
       if (pattern.test(code)) {
         risks.push(risk);
-        if (risk.includes('eval') || risk.includes('Function')) {
-          riskLevel = 'high';
-        } else if (riskLevel === 'low') {
-          riskLevel = 'medium';
+        if (risk.includes("eval") || risk.includes("Function")) {
+          riskLevel = "high";
+        } else if (riskLevel === "low") {
+          riskLevel = "medium";
         }
       }
     }
@@ -390,15 +413,18 @@ export class RecursiveStampParser {
     const externalUrls = code.match(urlRegex);
     if (externalUrls && externalUrls.length > 0) {
       risks.push(`External URLs referenced: ${externalUrls.length}`);
-      if (riskLevel === 'low') {
-        riskLevel = 'medium';
+      if (riskLevel === "low") {
+        riskLevel = "medium";
       }
     }
 
     const hasDangerousPatterns = risks.length > 0;
-    const isCodeSafe = riskLevel === 'low' && !hasDangerousPatterns;
+    const isCodeSafe = riskLevel === "low" && !hasDangerousPatterns;
 
-    logger.debug('Security analysis completed', { riskLevel, riskCount: risks.length });
+    logger.debug("Security analysis completed", {
+      riskLevel,
+      riskCount: risks.length,
+    });
 
     return {
       riskLevel,
@@ -411,7 +437,10 @@ export class RecursiveStampParser {
   /**
    * Analyze performance characteristics of stamp code
    */
-  analyzeCodePerformance(code: string, dependencies: StampDependency[]): PerformanceAnalysis {
+  analyzeCodePerformance(
+    code: string,
+    dependencies: StampDependency[],
+  ): PerformanceAnalysis {
     let complexityScore = 0;
 
     // Base complexity from code length
@@ -443,12 +472,14 @@ export class RecursiveStampParser {
 
     // Calculate max dependency depth (simplified)
     const maxDependencyDepth =
-      dependencies.length > 0 ? Math.ceil(Math.log2(dependencies.length + 1)) : 0;
+      dependencies.length > 0
+        ? Math.ceil(Math.log2(dependencies.length + 1))
+        : 0;
 
     // Estimate load time (very rough)
     const estimatedLoadTime = dependencies.length * 100 + code.length * 0.01; // ms
 
-    logger.debug('Performance analysis completed', {
+    logger.debug("Performance analysis completed", {
       complexityScore,
       dependencyCount: dependencies.length,
       maxDependencyDepth,

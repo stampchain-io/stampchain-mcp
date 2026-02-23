@@ -16,7 +16,7 @@ The main interface that all tools must implement:
 interface ITool<TInput = unknown, TOutput = TInput> {
   name: string; // Unique tool identifier
   description: string; // Human-readable description
-  inputSchema: MCPTool['inputSchema']; // JSON Schema for MCP protocol
+  inputSchema: MCPTool["inputSchema"]; // JSON Schema for MCP protocol
   schema: z.ZodSchema<TOutput, z.ZodTypeDef, TInput>; // Zod schema for validation
   metadata?: ToolMetadata; // Optional tool metadata
   execute(params: TOutput, context?: ToolContext): Promise<ToolResponse>;
@@ -46,8 +46,8 @@ interface ToolResponse {
 ### Basic Tool Implementation
 
 ```typescript
-import { z } from 'zod';
-import { ITool, textResponse } from '../interfaces/tool.js';
+import { z } from "zod";
+import { ITool, textResponse } from "../interfaces/tool.js";
 
 const MyToolSchema = z.object({
   input: z.string().min(1),
@@ -57,15 +57,15 @@ type MyToolInput = z.input<typeof MyToolSchema>;
 type MyToolOutput = z.output<typeof MyToolSchema>;
 
 export class MyTool implements ITool<MyToolInput, MyToolOutput> {
-  name = 'my_tool';
-  description = 'A simple tool example';
+  name = "my_tool";
+  description = "A simple tool example";
 
   inputSchema = {
-    type: 'object',
+    type: "object",
     properties: {
-      input: { type: 'string', description: 'Input text' },
+      input: { type: "string", description: "Input text" },
     },
-    required: ['input'],
+    required: ["input"],
   };
 
   schema = MyToolSchema;
@@ -82,8 +82,8 @@ For simpler implementations, extend the `BaseTool` abstract class:
 
 ```typescript
 export class SimpleTool extends BaseTool<MyToolInput, MyToolOutput> {
-  name = 'simple_tool';
-  description = 'A tool using BaseTool';
+  name = "simple_tool";
+  description = "A tool using BaseTool";
   inputSchema = {
     /* ... */
   };
