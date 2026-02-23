@@ -3,31 +3,39 @@
  * These utilities provide additional validation beyond Zod schemas
  */
 
-import { z } from 'zod';
-import { BitcoinAddressSchema, TransactionHashSchema, CPIDSchema } from '../schemas/common.js';
-import type { BitcoinAddress, TransactionHash, CPID } from '../schemas/common.js';
+import { z } from "zod";
+import {
+  BitcoinAddressSchema,
+  TransactionHashSchema,
+  CPIDSchema,
+} from "../schemas/common.js";
+import type {
+  BitcoinAddress,
+  TransactionHash,
+  CPID,
+} from "../schemas/common.js";
 
 /**
  * Validate and parse a stamp ID
  * Accepts both number and string formats
  */
 export function parseStampId(input: unknown): number {
-  if (typeof input === 'number') {
+  if (typeof input === "number") {
     if (!Number.isInteger(input) || input < 0) {
-      throw new Error('Stamp ID must be a non-negative integer');
+      throw new Error("Stamp ID must be a non-negative integer");
     }
     return input;
   }
 
-  if (typeof input === 'string') {
+  if (typeof input === "string") {
     const parsed = parseInt(input, 10);
     if (isNaN(parsed) || parsed < 0) {
-      throw new Error('Invalid stamp ID format');
+      throw new Error("Invalid stamp ID format");
     }
     return parsed;
   }
 
-  throw new Error('Stamp ID must be a number or string');
+  throw new Error("Stamp ID must be a number or string");
 }
 
 /**
@@ -35,10 +43,11 @@ export function parseStampId(input: unknown): number {
  */
 export function validatePagination(
   page?: number,
-  pageSize?: number
+  pageSize?: number,
 ): { page: number; pageSize: number } {
   const validPage = page && page > 0 ? page : 1;
-  const validPageSize = pageSize && pageSize > 0 && pageSize <= 100 ? pageSize : 20;
+  const validPageSize =
+    pageSize && pageSize > 0 && pageSize <= 100 ? pageSize : 20;
 
   return { page: validPage, pageSize: validPageSize };
 }
@@ -70,19 +79,24 @@ export function validateCPID(cpid: string): CPID {
 /**
  * Check if a string is a valid stamp identifier (either numeric ID or CPID)
  */
-export function isStampIdentifier(value: string): { type: 'id' | 'cpid'; value: number | string } {
+export function isStampIdentifier(value: string): {
+  type: "id" | "cpid";
+  value: number | string;
+} {
   // Check if it's a numeric ID
   const numericId = parseInt(value, 10);
   if (!isNaN(numericId) && numericId >= 0) {
-    return { type: 'id', value: numericId };
+    return { type: "id", value: numericId };
   }
 
   // Check if it's a valid CPID
   try {
     const cpid = validateCPID(value);
-    return { type: 'cpid', value: cpid };
+    return { type: "cpid", value: cpid };
   } catch {
-    throw new Error('Invalid stamp identifier. Must be a numeric ID or valid CPID');
+    throw new Error(
+      "Invalid stamp identifier. Must be a numeric ID or valid CPID",
+    );
   }
 }
 
@@ -91,14 +105,14 @@ export function isStampIdentifier(value: string): { type: 'id' | 'cpid'; value: 
  */
 export function validateDateRange(
   startDate?: string,
-  endDate?: string
+  endDate?: string,
 ): { startDate?: Date; endDate?: Date } {
   const result: { startDate?: Date; endDate?: Date } = {};
 
   if (startDate) {
     const start = new Date(startDate);
     if (isNaN(start.getTime())) {
-      throw new Error('Invalid start date format');
+      throw new Error("Invalid start date format");
     }
     result.startDate = start;
   }
@@ -106,13 +120,13 @@ export function validateDateRange(
   if (endDate) {
     const end = new Date(endDate);
     if (isNaN(end.getTime())) {
-      throw new Error('Invalid end date format');
+      throw new Error("Invalid end date format");
     }
     result.endDate = end;
   }
 
   if (result.startDate && result.endDate && result.startDate > result.endDate) {
-    throw new Error('Start date must be before end date');
+    throw new Error("Start date must be before end date");
   }
 
   return result;
@@ -126,21 +140,21 @@ export function parseBoolean(value: unknown): boolean | undefined {
     return undefined;
   }
 
-  if (typeof value === 'boolean') {
+  if (typeof value === "boolean") {
     return value;
   }
 
-  if (typeof value === 'string') {
+  if (typeof value === "string") {
     const lower = value.toLowerCase();
-    if (lower === 'true' || lower === '1' || lower === 'yes') {
+    if (lower === "true" || lower === "1" || lower === "yes") {
       return true;
     }
-    if (lower === 'false' || lower === '0' || lower === 'no') {
+    if (lower === "false" || lower === "0" || lower === "no") {
       return false;
     }
   }
 
-  throw new Error('Invalid boolean value');
+  throw new Error("Invalid boolean value");
 }
 
 /**
@@ -148,16 +162,16 @@ export function parseBoolean(value: unknown): boolean | undefined {
  */
 export function validateSupply(supply: number, divisible: boolean): void {
   if (supply < 0) {
-    throw new Error('Supply cannot be negative');
+    throw new Error("Supply cannot be negative");
   }
 
   if (!divisible && !Number.isInteger(supply)) {
-    throw new Error('Non-divisible assets must have integer supply');
+    throw new Error("Non-divisible assets must have integer supply");
   }
 
   const MAX_SUPPLY = 1000000000000000; // 1 quadrillion
   if (supply > MAX_SUPPLY) {
-    throw new Error('Supply exceeds maximum allowed value');
+    throw new Error("Supply exceeds maximum allowed value");
   }
 }
 
@@ -180,10 +194,10 @@ export function coerceNumber() {
 export function coerceBoolean() {
   return z.union([
     z.boolean(),
-    z.literal('true').transform(() => true),
-    z.literal('false').transform(() => false),
-    z.literal('1').transform(() => true),
-    z.literal('0').transform(() => false),
+    z.literal("true").transform(() => true),
+    z.literal("false").transform(() => false),
+    z.literal("1").transform(() => true),
+    z.literal("0").transform(() => false),
   ]);
 }
 
@@ -193,7 +207,7 @@ export function coerceBoolean() {
 export function sanitizeInput(input: string): string {
   // Remove any control characters
   // eslint-disable-next-line no-control-regex
-  const sanitized = input.replace(/[\x00-\x1F\x7F]/g, '');
+  const sanitized = input.replace(/[\x00-\x1F\x7F]/g, "");
 
   // Trim whitespace
   return sanitized.trim();
@@ -202,7 +216,11 @@ export function sanitizeInput(input: string): string {
 /**
  * Validate array limits
  */
-export function validateArrayLimit<T>(array: T[], maxLength: number, itemName: string): void {
+export function validateArrayLimit<T>(
+  array: T[],
+  maxLength: number,
+  itemName: string,
+): void {
   if (array.length > maxLength) {
     throw new Error(`Too many ${itemName}. Maximum allowed: ${maxLength}`);
   }

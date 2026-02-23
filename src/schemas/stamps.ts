@@ -3,8 +3,8 @@
  * These schemas provide runtime validation and type inference for stamps
  */
 
-import { z } from 'zod';
-import { BitcoinAddressSchema } from './common.js';
+import { z } from "zod";
+import { BitcoinAddressSchema } from "./common.js";
 
 /**
  * Schema for market data object in v2.3 API responses
@@ -37,7 +37,7 @@ export const MarketDataSchema = z.object({
   lastSaleBtcAmount: z.number().nullable(),
   lastSaleDispenserTxHash: z.string().nullable(),
   lastSaleBlockIndex: z.number().nullable(),
-  activityLevel: z.enum(['HOT', 'WARM', 'COOL', 'DORMANT', 'COLD']),
+  activityLevel: z.enum(["HOT", "WARM", "COOL", "DORMANT", "COLD"]),
   lastActivityTime: z.number().nullable(),
   floorPriceUSD: z.number().nullable(),
   recentSalePriceUSD: z.number().nullable(),
@@ -73,7 +73,7 @@ export const StampSchema = z.object({
   block_time: z.string().datetime(),
   tx_hash: z.string(),
   tx_index: z.number().int().nonnegative(),
-  ident: z.enum(['STAMP', 'SRC-20', 'SRC-721']),
+  ident: z.enum(["STAMP", "SRC-20", "SRC-721"]),
   stamp_hash: z.string(),
   file_hash: z.string(),
   stamp_base64: z.string().optional(),
@@ -83,7 +83,7 @@ export const StampSchema = z.object({
   marketCapUSD: z.number().nullable(),
   // v2.3 fields
   marketData: MarketDataSchema.optional(),
-  cacheStatus: z.enum(['fresh', 'stale', 'expired']).optional(),
+  cacheStatus: z.enum(["fresh", "stale", "expired"]).optional(),
   dispenserInfo: DispenserInfoSchema.optional(),
 });
 
@@ -92,7 +92,7 @@ export const StampSchema = z.object({
  */
 export const StampListMetadataSchema = z.object({
   btcPrice: z.number(),
-  cacheStatus: z.enum(['fresh', 'stale', 'expired']),
+  cacheStatus: z.enum(["fresh", "stale", "expired"]),
   source: z.string(),
 });
 
@@ -126,8 +126,8 @@ export const StampListResponseSchema = z.object({
  */
 export const TxHashSchema = z
   .string()
-  .length(64, 'Transaction hash must be 64 characters')
-  .regex(/^[a-f0-9]{64}$/i, 'Invalid transaction hash format');
+  .length(64, "Transaction hash must be 64 characters")
+  .regex(/^[a-f0-9]{64}$/i, "Invalid transaction hash format");
 
 /**
  * Schema for stamp query parameters with enhanced validation
@@ -135,37 +135,42 @@ export const TxHashSchema = z
 export const StampQueryParamsSchema = z.object({
   query: z
     .string()
-    .min(1, 'Search query cannot be empty')
-    .max(100, 'Search query too long')
+    .min(1, "Search query cannot be empty")
+    .max(100, "Search query too long")
     .optional(),
   creator: BitcoinAddressSchema.optional(),
   collection_id: z
     .string()
-    .min(1, 'Collection ID cannot be empty')
-    .max(50, 'Collection ID too long')
+    .min(1, "Collection ID cannot be empty")
+    .max(50, "Collection ID too long")
     .optional(),
   cpid: z
     .string()
-    .length(40, 'CPID must be 40 characters')
-    .regex(/^[A-Z0-9]{40}$/, 'Invalid CPID format')
+    .length(40, "CPID must be 40 characters")
+    .regex(/^[A-Z0-9]{40}$/, "Invalid CPID format")
     .optional(),
   is_btc_stamp: z.boolean().optional(),
   is_cursed: z.boolean().optional(),
-  sort_order: z.enum(['ASC', 'DESC']).optional(),
-  page: z.number().int().positive().max(10000, 'Page number too large').optional(),
+  sort_order: z.enum(["ASC", "DESC"]).optional(),
+  page: z
+    .number()
+    .int()
+    .positive()
+    .max(10000, "Page number too large")
+    .optional(),
   page_size: z
     .number()
     .int()
     .positive()
-    .min(1, 'Page size must be at least 1')
-    .max(100, 'Page size cannot exceed 100')
+    .min(1, "Page size must be at least 1")
+    .max(100, "Page size cannot exceed 100")
     .optional(),
   limit: z
     .number()
     .int()
     .positive()
-    .min(1, 'Limit must be at least 1')
-    .max(100, 'Limit cannot exceed 100')
+    .min(1, "Limit must be at least 1")
+    .max(100, "Limit cannot exceed 100")
     .optional(),
 });
 
@@ -177,15 +182,15 @@ export const GetStampParamsSchema = z.object({
     .union([z.number(), z.string()])
     .refine(
       (val) => {
-        const num = typeof val === 'string' ? parseInt(val, 10) : val;
+        const num = typeof val === "string" ? parseInt(val, 10) : val;
         return !isNaN(num) && num > 0;
       },
       {
-        message: 'stamp_id must be a positive number',
-      }
+        message: "stamp_id must be a positive number",
+      },
     )
     .transform((val) => {
-      const num = typeof val === 'string' ? parseInt(val, 10) : val;
+      const num = typeof val === "string" ? parseInt(val, 10) : val;
       return num;
     }),
   include_base64: z.boolean().optional().default(false),
@@ -203,7 +208,7 @@ export const SearchStampsParamsSchema = z.object({
   cpid: z.string().optional(),
   is_btc_stamp: z.boolean().optional(),
   is_cursed: z.boolean().optional(),
-  sort_order: z.enum(['ASC', 'DESC']).optional().default('DESC'),
+  sort_order: z.enum(["ASC", "DESC"]).optional().default("DESC"),
   page: z.number().int().min(1).optional().default(1),
   page_size: z.number().int().min(1).max(100).optional().default(20),
   limit: z.number().int().min(1).max(1000).optional(),
@@ -212,7 +217,7 @@ export const SearchStampsParamsSchema = z.object({
   to_timestamp: z.number().int().positive().optional(),
   min_floor_price: z.number().positive().optional(),
   max_floor_price: z.number().positive().optional(),
-  activity_level: z.enum(['HOT', 'WARM', 'COOL', 'DORMANT', 'COLD']).optional(),
+  activity_level: z.enum(["HOT", "WARM", "COOL", "DORMANT", "COLD"]).optional(),
   include_market_data: z.boolean().optional().default(false),
   include_dispenser_info: z.boolean().optional().default(false),
 });
@@ -235,7 +240,7 @@ export const GetRecentSalesParamsSchema = z.object({
   fullDetails: z.boolean().optional().default(false),
   page: z.number().int().min(1).optional().default(1),
   page_size: z.number().int().min(1).max(100).optional().default(20),
-  sort_order: z.enum(['ASC', 'DESC']).optional().default('DESC'),
+  sort_order: z.enum(["ASC", "DESC"]).optional().default("DESC"),
 });
 
 export type GetRecentSalesParams = z.infer<typeof GetRecentSalesParamsSchema>;
@@ -243,7 +248,7 @@ export type GetRecentSalesParams = z.infer<typeof GetRecentSalesParamsSchema>;
 // v2.3: Market data parameters
 export const GetMarketDataParamsSchema = z.object({
   stamp_id: z.number().int().positive().optional(),
-  activity_level: z.enum(['HOT', 'WARM', 'COOL', 'DORMANT', 'COLD']).optional(),
+  activity_level: z.enum(["HOT", "WARM", "COOL", "DORMANT", "COLD"]).optional(),
   min_floor_price: z.number().positive().optional(),
   max_floor_price: z.number().positive().optional(),
   include_volume_data: z.boolean().optional().default(true),
@@ -259,20 +264,22 @@ export const GetStampMarketDataParamsSchema = z.object({
     .union([z.number(), z.string()])
     .refine(
       (val) => {
-        const num = typeof val === 'string' ? parseInt(val, 10) : val;
+        const num = typeof val === "string" ? parseInt(val, 10) : val;
         return !isNaN(num) && num > 0;
       },
       {
-        message: 'stamp_id must be a positive number',
-      }
+        message: "stamp_id must be a positive number",
+      },
     )
     .transform((val) => {
-      const num = typeof val === 'string' ? parseInt(val, 10) : val;
+      const num = typeof val === "string" ? parseInt(val, 10) : val;
       return num;
     }),
 });
 
-export type GetStampMarketDataParams = z.infer<typeof GetStampMarketDataParamsSchema>;
+export type GetStampMarketDataParams = z.infer<
+  typeof GetStampMarketDataParamsSchema
+>;
 
 /**
  * Type exports

@@ -3,17 +3,20 @@
  * Analyzes stamp code structure, dependencies, and patterns
  */
 
-import { z } from 'zod';
-import type { Tool as MCPTool } from '@modelcontextprotocol/sdk/types.js';
-import type { ToolResponse, ToolContext } from '../interfaces/tool.js';
-import { textResponse, multiResponse, BaseTool } from '../interfaces/tool.js';
-import { ToolExecutionError, ValidationError } from '../utils/errors.js';
-import { handleMCPError, handleValidationError } from '../utils/mcp-error-handler.js';
-import { StampchainClient } from '../api/stampchain-client.js';
-import { RecursiveStampParser } from '../utils/recursive-parser.js';
-import { parseStampId, isStampIdentifier } from '../utils/validators.js';
-import { createLogger } from '../utils/logger.js';
-import type { Stamp } from '../api/types.js';
+import { z } from "zod";
+import type { Tool as MCPTool } from "@modelcontextprotocol/sdk/types.js";
+import type { ToolResponse, ToolContext } from "../interfaces/tool.js";
+import { textResponse, multiResponse, BaseTool } from "../interfaces/tool.js";
+import { ToolExecutionError, ValidationError } from "../utils/errors.js";
+import {
+  handleMCPError,
+  handleValidationError,
+} from "../utils/mcp-error-handler.js";
+import { StampchainClient } from "../api/stampchain-client.js";
+import { RecursiveStampParser } from "../utils/recursive-parser.js";
+import { parseStampId, isStampIdentifier } from "../utils/validators.js";
+import { createLogger } from "../utils/logger.js";
+import type { Stamp } from "../api/types.js";
 import {
   AnalyzeStampCodeParamsSchema,
   GetStampDependenciesParamsSchema,
@@ -25,9 +28,9 @@ import {
   type StampDependency,
   type StampPatternAnalysisResult,
   type PatternUsageStats,
-} from '../schemas/recursive-stamps.js';
+} from "../schemas/recursive-stamps.js";
 
-const logger = createLogger('StampAnalysisTool');
+const logger = createLogger("StampAnalysisTool");
 
 /**
  * Tool for analyzing recursive stamp code structure and dependencies
@@ -36,56 +39,56 @@ export class AnalyzeStampCodeTool extends BaseTool<
   z.input<typeof AnalyzeStampCodeParamsSchema>,
   AnalyzeStampCodeParams
 > {
-  public readonly name = 'analyze_stamp_code';
+  public readonly name = "analyze_stamp_code";
 
   public readonly description =
-    'Analyze the code structure and dependencies of a recursive stamp, including JavaScript parsing, dependency resolution, and pattern detection';
+    "Analyze the code structure and dependencies of a recursive stamp, including JavaScript parsing, dependency resolution, and pattern detection";
 
-  public readonly inputSchema: MCPTool['inputSchema'] = {
-    type: 'object',
+  public readonly inputSchema: MCPTool["inputSchema"] = {
+    type: "object",
     properties: {
       stamp_id: {
-        type: ['number', 'string'],
-        description: 'The ID or CPID of the stamp to analyze',
+        type: ["number", "string"],
+        description: "The ID or CPID of the stamp to analyze",
       },
       include_dependencies: {
-        type: 'boolean',
-        description: 'Whether to analyze referenced stamps',
+        type: "boolean",
+        description: "Whether to analyze referenced stamps",
         default: true,
       },
       max_depth: {
-        type: 'number',
-        description: 'Maximum depth for dependency analysis',
+        type: "number",
+        description: "Maximum depth for dependency analysis",
         default: 3,
         minimum: 1,
         maximum: 10,
       },
       include_raw_content: {
-        type: 'boolean',
-        description: 'Whether to include raw stamp content in response',
+        type: "boolean",
+        description: "Whether to include raw stamp content in response",
         default: false,
       },
       include_security_analysis: {
-        type: 'boolean',
-        description: 'Whether to include security analysis',
+        type: "boolean",
+        description: "Whether to include security analysis",
         default: true,
       },
       include_performance_analysis: {
-        type: 'boolean',
-        description: 'Whether to include performance analysis',
+        type: "boolean",
+        description: "Whether to include performance analysis",
         default: true,
       },
     },
-    required: ['stamp_id'],
+    required: ["stamp_id"],
   };
 
   public readonly schema = AnalyzeStampCodeParamsSchema;
 
   public readonly metadata = {
-    version: '1.0.0',
-    tags: ['stamps', 'analysis', 'recursive', 'dependencies'],
+    version: "1.0.0",
+    tags: ["stamps", "analysis", "recursive", "dependencies"],
     requiresNetwork: true,
-    apiDependencies: ['stampchain'],
+    apiDependencies: ["stampchain"],
   };
 
   private apiClient: StampchainClient;
@@ -99,10 +102,10 @@ export class AnalyzeStampCodeTool extends BaseTool<
 
   public async execute(
     params: AnalyzeStampCodeParams,
-    context?: ToolContext
+    context?: ToolContext,
   ): Promise<ToolResponse> {
     try {
-      context?.logger?.info('Executing analyze_stamp_code tool', { params });
+      context?.logger?.info("Executing analyze_stamp_code tool", { params });
 
       // Validate parameters
       const validatedParams = this.validateParams(params);
@@ -114,11 +117,17 @@ export class AnalyzeStampCodeTool extends BaseTool<
       const analysis = await this.analyzeStamp(stamp, validatedParams, context);
 
       // Format response
-      const formattedResponse = this.formatAnalysisResponse(analysis, validatedParams);
+      const formattedResponse = this.formatAnalysisResponse(
+        analysis,
+        validatedParams,
+      );
 
       return multiResponse(
-        { type: 'text', text: formattedResponse },
-        { type: 'text', text: `\nDetailed Analysis:\n${JSON.stringify(analysis, null, 2)}` }
+        { type: "text", text: formattedResponse },
+        {
+          type: "text",
+          text: `\nDetailed Analysis:\n${JSON.stringify(analysis, null, 2)}`,
+        },
       );
     } catch (error) {
       // Handle Zod validation errors with new standardized pattern
@@ -128,7 +137,13 @@ export class AnalyzeStampCodeTool extends BaseTool<
       }
 
       // Handle all other errors with standardized pattern
-      const result = handleMCPError(error, this.name, 'stamp_analysis', params, context);
+      const result = handleMCPError(
+        error,
+        this.name,
+        "stamp_analysis",
+        params,
+        context,
+      );
       return result.response;
     }
   }
@@ -136,10 +151,13 @@ export class AnalyzeStampCodeTool extends BaseTool<
   /**
    * Resolve stamp by ID or CPID
    */
-  private async resolveStamp(stampId: string | number, context?: ToolContext): Promise<Stamp> {
+  private async resolveStamp(
+    stampId: string | number,
+    context?: ToolContext,
+  ): Promise<Stamp> {
     try {
       // If it's a number, use it directly
-      if (typeof stampId === 'number') {
+      if (typeof stampId === "number") {
         return await this.apiClient.getStamp(stampId);
       }
 
@@ -147,12 +165,14 @@ export class AnalyzeStampCodeTool extends BaseTool<
       try {
         const identifier = isStampIdentifier(stampId);
 
-        if (identifier.type === 'id') {
+        if (identifier.type === "id") {
           // It's a numeric ID
           return await this.apiClient.getStamp(identifier.value as number);
         } else {
           // It's a CPID, search for it first to get the stamp ID
-          context?.logger?.debug('Searching for stamp by CPID', { cpid: identifier.value });
+          context?.logger?.debug("Searching for stamp by CPID", {
+            cpid: identifier.value,
+          });
           const searchResults = await this.apiClient.searchStamps({
             cpid: identifier.value as string,
           });
@@ -160,7 +180,7 @@ export class AnalyzeStampCodeTool extends BaseTool<
           if (searchResults.length === 0) {
             throw new ToolExecutionError(
               `No stamp found with CPID: ${identifier.value}`,
-              this.name
+              this.name,
             );
           }
 
@@ -169,18 +189,18 @@ export class AnalyzeStampCodeTool extends BaseTool<
           if (!stampId) {
             throw new ToolExecutionError(
               `Invalid stamp ID for CPID: ${identifier.value}`,
-              this.name
+              this.name,
             );
           }
 
-          context?.logger?.debug('Getting full stamp data', { stampId });
+          context?.logger?.debug("Getting full stamp data", { stampId });
           return await this.apiClient.getStamp(stampId);
         }
       } catch (validationError) {
         throw new ToolExecutionError(
           `Invalid stamp identifier: ${validationError instanceof Error ? validationError.message : String(validationError)}`,
           this.name,
-          validationError
+          validationError,
         );
       }
     } catch (error) {
@@ -190,7 +210,7 @@ export class AnalyzeStampCodeTool extends BaseTool<
       throw new ToolExecutionError(
         `Failed to resolve stamp: ${error instanceof Error ? error.message : String(error)}`,
         this.name,
-        error
+        error,
       );
     }
   }
@@ -201,21 +221,28 @@ export class AnalyzeStampCodeTool extends BaseTool<
   private async analyzeStamp(
     stamp: Stamp,
     params: AnalyzeStampCodeParams,
-    context?: ToolContext
+    context?: ToolContext,
   ): Promise<StampAnalysisResult> {
-    context?.logger?.debug('Analyzing stamp', { stampId: stamp.stamp, cpid: stamp.cpid });
+    context?.logger?.debug("Analyzing stamp", {
+      stampId: stamp.stamp,
+      cpid: stamp.cpid,
+    });
 
     // Get the stamp content
     if (!stamp.stamp_base64) {
       throw new ToolExecutionError(
         `Stamp ${stamp.stamp} does not have base64 content available`,
-        this.name
+        this.name,
       );
     }
 
     // Decode the content
-    const rawContent = Buffer.from(stamp.stamp_base64, 'base64').toString('utf8');
-    context?.logger?.debug('Decoded stamp content', { contentLength: rawContent.length });
+    const rawContent = Buffer.from(stamp.stamp_base64, "base64").toString(
+      "utf8",
+    );
+    context?.logger?.debug("Decoded stamp content", {
+      contentLength: rawContent.length,
+    });
 
     // Parse the JavaScript code
     const parsedJs = this.parser.parseJavaScript(rawContent);
@@ -229,7 +256,7 @@ export class AnalyzeStampCodeTool extends BaseTool<
       resolvedDependencies = await this.resolveDependencies(
         parsedJs.dependencies,
         params.max_depth,
-        context
+        context,
       );
     }
 
@@ -239,7 +266,7 @@ export class AnalyzeStampCodeTool extends BaseTool<
       security = this.parser.analyzeCodeSecurity(rawContent);
     } else {
       security = {
-        riskLevel: 'low' as const,
+        riskLevel: "low" as const,
         risks: [],
         hasDangerousPatterns: false,
         isCodeSafe: true,
@@ -249,7 +276,10 @@ export class AnalyzeStampCodeTool extends BaseTool<
     // Perform performance analysis if requested
     let performance;
     if (params.include_performance_analysis) {
-      performance = this.parser.analyzeCodePerformance(rawContent, resolvedDependencies);
+      performance = this.parser.analyzeCodePerformance(
+        rawContent,
+        resolvedDependencies,
+      );
     } else {
       performance = {
         complexityScore: 0,
@@ -261,12 +291,12 @@ export class AnalyzeStampCodeTool extends BaseTool<
     // Process HTML data if present
     let decodedContent: string | undefined;
     for (const dep of resolvedDependencies) {
-      if (dep.type === 'html' && dep.cpid) {
+      if (dep.type === "html" && dep.cpid) {
         try {
           decodedContent = await this.parser.decompressHtmlData(dep.cpid);
           break; // Only process the first HTML dependency for now
         } catch (error) {
-          context?.logger?.warn('Failed to decompress HTML data', { error });
+          context?.logger?.warn("Failed to decompress HTML data", { error });
         }
       }
     }
@@ -290,7 +320,7 @@ export class AnalyzeStampCodeTool extends BaseTool<
       analysisTimestamp: Date.now(),
     };
 
-    context?.logger?.info('Stamp analysis completed', {
+    context?.logger?.info("Stamp analysis completed", {
       stampId: stamp.stamp,
       dependencyCount: resolvedDependencies.length,
       patternCount: parsedJs.patterns.length,
@@ -307,7 +337,7 @@ export class AnalyzeStampCodeTool extends BaseTool<
     dependencies: StampDependency[],
     maxDepth: number,
     context?: ToolContext,
-    currentDepth: number = 0
+    currentDepth: number = 0,
   ): Promise<StampDependency[]> {
     if (currentDepth >= maxDepth) {
       return dependencies;
@@ -319,25 +349,32 @@ export class AnalyzeStampCodeTool extends BaseTool<
       const resolvedDep = { ...dep };
 
       // Only try to resolve CPID dependencies (not HTML data)
-      if (dep.type !== 'html' && dep.cpid && dep.cpid.match(/^A[0-9]+$/)) {
+      if (dep.type !== "html" && dep.cpid && dep.cpid.match(/^A[0-9]+$/)) {
         try {
-          context?.logger?.debug('Resolving dependency', { cpid: dep.cpid });
-          const searchResults = await this.apiClient.searchStamps({ cpid: dep.cpid });
+          context?.logger?.debug("Resolving dependency", { cpid: dep.cpid });
+          const searchResults = await this.apiClient.searchStamps({
+            cpid: dep.cpid,
+          });
 
           if (searchResults.length > 0) {
             resolvedDep.isResolved = true;
             resolvedDep.stampId = searchResults[0].stamp || undefined;
             resolvedDep.metadata = searchResults[0];
 
-            context?.logger?.debug('Resolved dependency', {
+            context?.logger?.debug("Resolved dependency", {
               cpid: dep.cpid,
               stampId: searchResults[0].stamp,
             });
           } else {
-            context?.logger?.warn('Could not resolve dependency', { cpid: dep.cpid });
+            context?.logger?.warn("Could not resolve dependency", {
+              cpid: dep.cpid,
+            });
           }
         } catch (error) {
-          context?.logger?.warn('Error resolving dependency', { cpid: dep.cpid, error });
+          context?.logger?.warn("Error resolving dependency", {
+            cpid: dep.cpid,
+            error,
+          });
         }
       }
 
@@ -352,13 +389,13 @@ export class AnalyzeStampCodeTool extends BaseTool<
    */
   private formatAnalysisResponse(
     analysis: StampAnalysisResult,
-    params: AnalyzeStampCodeParams
+    params: AnalyzeStampCodeParams,
   ): string {
     const lines: string[] = [];
 
     lines.push(`🔍 Recursive Stamp Analysis Report`);
     lines.push(`=====================================`);
-    lines.push('');
+    lines.push("");
 
     // Basic stamp info
     lines.push(`📄 Stamp Information:`);
@@ -367,31 +404,39 @@ export class AnalyzeStampCodeTool extends BaseTool<
     lines.push(`   Creator: ${analysis.stamp.creator}`);
     lines.push(`   MIME Type: ${analysis.stamp.mimetype}`);
     lines.push(`   Block: ${analysis.stamp.blockIndex}`);
-    lines.push('');
+    lines.push("");
 
     // Code structure
     lines.push(`🏗️  Code Structure:`);
-    lines.push(`   Has JavaScript: ${analysis.codeStructure.hasJavaScript ? '✅' : '❌'}`);
-    lines.push(`   Has HTML: ${analysis.codeStructure.hasHTML ? '✅' : '❌'}`);
     lines.push(
-      `   Uses Append Framework: ${analysis.codeStructure.usesAppendFramework ? '✅' : '❌'}`
+      `   Has JavaScript: ${analysis.codeStructure.hasJavaScript ? "✅" : "❌"}`,
     );
-    lines.push(`   Is Recursive: ${analysis.codeStructure.isRecursive ? '✅' : '❌'}`);
-    lines.push(`   Has Async Loading: ${analysis.codeStructure.hasAsyncLoading ? '✅' : '❌'}`);
-    lines.push(`   Has Error Handling: ${analysis.codeStructure.hasErrorHandling ? '✅' : '❌'}`);
-    lines.push('');
+    lines.push(`   Has HTML: ${analysis.codeStructure.hasHTML ? "✅" : "❌"}`);
+    lines.push(
+      `   Uses Append Framework: ${analysis.codeStructure.usesAppendFramework ? "✅" : "❌"}`,
+    );
+    lines.push(
+      `   Is Recursive: ${analysis.codeStructure.isRecursive ? "✅" : "❌"}`,
+    );
+    lines.push(
+      `   Has Async Loading: ${analysis.codeStructure.hasAsyncLoading ? "✅" : "❌"}`,
+    );
+    lines.push(
+      `   Has Error Handling: ${analysis.codeStructure.hasErrorHandling ? "✅" : "❌"}`,
+    );
+    lines.push("");
 
     // Dependencies
     if (analysis.dependencies.length > 0) {
       lines.push(`🔗 Dependencies (${analysis.dependencies.length}):`);
       analysis.dependencies.forEach((dep, index) => {
-        const status = dep.isResolved ? '✅' : '❌';
-        const stampInfo = dep.stampId ? ` (Stamp #${dep.stampId})` : '';
+        const status = dep.isResolved ? "✅" : "❌";
+        const stampInfo = dep.stampId ? ` (Stamp #${dep.stampId})` : "";
         lines.push(
-          `   ${index + 1}. ${status} ${dep.cpid} [${dep.type}/${dep.loadMethod}]${stampInfo}`
+          `   ${index + 1}. ${status} ${dep.cpid} [${dep.type}/${dep.loadMethod}]${stampInfo}`,
         );
       });
-      lines.push('');
+      lines.push("");
     }
 
     // Patterns
@@ -399,25 +444,29 @@ export class AnalyzeStampCodeTool extends BaseTool<
       lines.push(`🎯 Detected Patterns (${analysis.patterns.length}):`);
       analysis.patterns.forEach((pattern, index) => {
         const confidence = Math.round(pattern.confidence * 100);
-        lines.push(`   ${index + 1}. ${pattern.name} (${confidence}% confidence)`);
+        lines.push(
+          `   ${index + 1}. ${pattern.name} (${confidence}% confidence)`,
+        );
         lines.push(`      Category: ${pattern.category}`);
         lines.push(`      Description: ${pattern.description}`);
       });
-      lines.push('');
+      lines.push("");
     }
 
     // Security analysis
     if (params.include_security_analysis) {
       const riskIcon =
-        analysis.security.riskLevel === 'low'
-          ? '🟢'
-          : analysis.security.riskLevel === 'medium'
-            ? '🟡'
-            : '🔴';
+        analysis.security.riskLevel === "low"
+          ? "🟢"
+          : analysis.security.riskLevel === "medium"
+            ? "🟡"
+            : "🔴";
       lines.push(`🔒 Security Analysis:`);
-      lines.push(`   Risk Level: ${riskIcon} ${analysis.security.riskLevel.toUpperCase()}`);
       lines.push(
-        `   Code Safety: ${analysis.security.isCodeSafe ? '✅ Safe' : '⚠️ Potentially Unsafe'}`
+        `   Risk Level: ${riskIcon} ${analysis.security.riskLevel.toUpperCase()}`,
+      );
+      lines.push(
+        `   Code Safety: ${analysis.security.isCodeSafe ? "✅ Safe" : "⚠️ Potentially Unsafe"}`,
       );
       if (analysis.security.risks.length > 0) {
         lines.push(`   Risks Found:`);
@@ -425,29 +474,33 @@ export class AnalyzeStampCodeTool extends BaseTool<
           lines.push(`     ${index + 1}. ${risk}`);
         });
       }
-      lines.push('');
+      lines.push("");
     }
 
     // Performance analysis
     if (params.include_performance_analysis) {
       const complexityIcon =
         analysis.performance.complexityScore <= 3
-          ? '🟢'
+          ? "🟢"
           : analysis.performance.complexityScore <= 6
-            ? '🟡'
-            : '🔴';
+            ? "🟡"
+            : "🔴";
       lines.push(`⚡ Performance Analysis:`);
       lines.push(
-        `   Complexity Score: ${complexityIcon} ${analysis.performance.complexityScore.toFixed(1)}/10`
+        `   Complexity Score: ${complexityIcon} ${analysis.performance.complexityScore.toFixed(1)}/10`,
       );
-      lines.push(`   Dependency Count: ${analysis.performance.dependencyCount}`);
-      lines.push(`   Max Dependency Depth: ${analysis.performance.maxDependencyDepth}`);
+      lines.push(
+        `   Dependency Count: ${analysis.performance.dependencyCount}`,
+      );
+      lines.push(
+        `   Max Dependency Depth: ${analysis.performance.maxDependencyDepth}`,
+      );
       if (analysis.performance.estimatedLoadTime) {
         lines.push(
-          `   Estimated Load Time: ${analysis.performance.estimatedLoadTime.toFixed(0)}ms`
+          `   Estimated Load Time: ${analysis.performance.estimatedLoadTime.toFixed(0)}ms`,
         );
       }
-      lines.push('');
+      lines.push("");
     }
 
     // Decoded HTML content
@@ -455,14 +508,16 @@ export class AnalyzeStampCodeTool extends BaseTool<
       lines.push(`📝 Decoded HTML Content:`);
       lines.push(`   Length: ${analysis.decodedContent.length} characters`);
       lines.push(
-        `   Preview: ${analysis.decodedContent.substring(0, 200)}${analysis.decodedContent.length > 200 ? '...' : ''}`
+        `   Preview: ${analysis.decodedContent.substring(0, 200)}${analysis.decodedContent.length > 200 ? "..." : ""}`,
       );
-      lines.push('');
+      lines.push("");
     }
 
-    lines.push(`📊 Analysis completed at ${new Date(analysis.analysisTimestamp).toISOString()}`);
+    lines.push(
+      `📊 Analysis completed at ${new Date(analysis.analysisTimestamp).toISOString()}`,
+    );
 
-    return lines.join('\n');
+    return lines.join("\n");
   }
 }
 
@@ -473,52 +528,53 @@ export class GetStampDependenciesTool extends BaseTool<
   z.input<typeof GetStampDependenciesParamsSchema>,
   GetStampDependenciesParams
 > {
-  public readonly name = 'get_stamp_dependencies';
+  public readonly name = "get_stamp_dependencies";
 
   public readonly description =
-    'Create a hierarchical dependency graph for a recursive stamp, showing all referenced stamps and their relationships';
+    "Create a hierarchical dependency graph for a recursive stamp, showing all referenced stamps and their relationships";
 
-  public readonly inputSchema: MCPTool['inputSchema'] = {
-    type: 'object',
+  public readonly inputSchema: MCPTool["inputSchema"] = {
+    type: "object",
     properties: {
       stamp_id: {
-        type: ['number', 'string'],
-        description: 'The ID or CPID of the stamp to map dependencies for',
+        type: ["number", "string"],
+        description: "The ID or CPID of the stamp to map dependencies for",
       },
       max_depth: {
-        type: 'number',
-        description: 'Maximum depth to traverse dependencies',
+        type: "number",
+        description: "Maximum depth to traverse dependencies",
         default: 5,
         minimum: 1,
         maximum: 10,
       },
       include_metadata: {
-        type: 'boolean',
-        description: 'Include full stamp metadata for each dependency',
+        type: "boolean",
+        description: "Include full stamp metadata for each dependency",
         default: true,
       },
       format: {
-        type: 'string',
-        enum: ['tree', 'graph', 'mermaid', 'json'],
-        description: 'Output format for the dependency structure',
-        default: 'tree',
+        type: "string",
+        enum: ["tree", "graph", "mermaid", "json"],
+        description: "Output format for the dependency structure",
+        default: "tree",
       },
       resolve_all: {
-        type: 'boolean',
-        description: 'Attempt to resolve all dependencies (may be slow for deep graphs)',
+        type: "boolean",
+        description:
+          "Attempt to resolve all dependencies (may be slow for deep graphs)",
         default: true,
       },
     },
-    required: ['stamp_id'],
+    required: ["stamp_id"],
   };
 
   public readonly schema = GetStampDependenciesParamsSchema;
 
   public readonly metadata = {
-    version: '1.0.0',
-    tags: ['stamps', 'dependencies', 'visualization', 'mapping'],
+    version: "1.0.0",
+    tags: ["stamps", "dependencies", "visualization", "mapping"],
     requiresNetwork: true,
-    apiDependencies: ['stampchain'],
+    apiDependencies: ["stampchain"],
   };
 
   private apiClient: StampchainClient;
@@ -532,34 +588,48 @@ export class GetStampDependenciesTool extends BaseTool<
 
   public async execute(
     params: GetStampDependenciesParams,
-    context?: ToolContext
+    context?: ToolContext,
   ): Promise<ToolResponse> {
     try {
-      context?.logger?.info('Executing get_stamp_dependencies tool', { params });
+      context?.logger?.info("Executing get_stamp_dependencies tool", {
+        params,
+      });
 
       // Validate parameters
       const validatedParams = this.validateParams(params);
 
       // Resolve the root stamp
-      const rootStamp = await this.resolveStamp(validatedParams.stamp_id, context);
+      const rootStamp = await this.resolveStamp(
+        validatedParams.stamp_id,
+        context,
+      );
 
       // Build the dependency tree
-      const dependencyTree = await this.buildDependencyTree(rootStamp, validatedParams, context);
+      const dependencyTree = await this.buildDependencyTree(
+        rootStamp,
+        validatedParams,
+        context,
+      );
 
       // Format the output based on requested format
       const formattedOutput = this.formatDependencyTree(
         dependencyTree,
         validatedParams.format,
-        context
+        context,
       );
 
       // Return both formatted output and raw data
       return multiResponse(
-        { type: 'text', text: formattedOutput },
-        { type: 'text', text: `\nRaw Dependency Data:\n${JSON.stringify(dependencyTree, null, 2)}` }
+        { type: "text", text: formattedOutput },
+        {
+          type: "text",
+          text: `\nRaw Dependency Data:\n${JSON.stringify(dependencyTree, null, 2)}`,
+        },
       );
     } catch (error) {
-      context?.logger?.error('Error executing get_stamp_dependencies tool', { error });
+      context?.logger?.error("Error executing get_stamp_dependencies tool", {
+        error,
+      });
 
       if (error instanceof ValidationError) {
         throw error;
@@ -573,37 +643,52 @@ export class GetStampDependenciesTool extends BaseTool<
         throw new ToolExecutionError(error.message, this.name, error);
       }
 
-      throw new ToolExecutionError('Failed to map stamp dependencies', this.name, error);
+      throw new ToolExecutionError(
+        "Failed to map stamp dependencies",
+        this.name,
+        error,
+      );
     }
   }
 
   /**
    * Resolve stamp by ID or CPID
    */
-  private async resolveStamp(stampId: string | number, context?: ToolContext): Promise<Stamp> {
+  private async resolveStamp(
+    stampId: string | number,
+    context?: ToolContext,
+  ): Promise<Stamp> {
     try {
-      if (typeof stampId === 'number') {
+      if (typeof stampId === "number") {
         return await this.apiClient.getStamp(stampId);
       }
 
       const identifier = isStampIdentifier(stampId);
 
-      if (identifier.type === 'id') {
+      if (identifier.type === "id") {
         return await this.apiClient.getStamp(identifier.value as number);
       } else {
         // Search for CPID and get full stamp data
-        context?.logger?.debug('Searching for stamp by CPID', { cpid: identifier.value });
+        context?.logger?.debug("Searching for stamp by CPID", {
+          cpid: identifier.value,
+        });
         const searchResults = await this.apiClient.searchStamps({
           cpid: identifier.value as string,
         });
 
         if (searchResults.length === 0) {
-          throw new ToolExecutionError(`No stamp found with CPID: ${identifier.value}`, this.name);
+          throw new ToolExecutionError(
+            `No stamp found with CPID: ${identifier.value}`,
+            this.name,
+          );
         }
 
         const stampId = searchResults[0].stamp;
         if (!stampId) {
-          throw new ToolExecutionError(`Invalid stamp ID for CPID: ${identifier.value}`, this.name);
+          throw new ToolExecutionError(
+            `Invalid stamp ID for CPID: ${identifier.value}`,
+            this.name,
+          );
         }
 
         return await this.apiClient.getStamp(stampId);
@@ -615,7 +700,7 @@ export class GetStampDependenciesTool extends BaseTool<
       throw new ToolExecutionError(
         `Failed to resolve stamp: ${error instanceof Error ? error.message : String(error)}`,
         this.name,
-        error
+        error,
       );
     }
   }
@@ -628,14 +713,19 @@ export class GetStampDependenciesTool extends BaseTool<
     params: GetStampDependenciesParams,
     context?: ToolContext,
     visited: Set<string> = new Set(),
-    currentDepth: number = 0
+    currentDepth: number = 0,
   ): Promise<any> {
     const rootCpid = rootStamp.cpid;
 
     // Prevent infinite recursion
     if (visited.has(rootCpid) || currentDepth >= params.max_depth) {
       return {
-        root: this.createTreeNode(rootStamp, [], currentDepth, params.include_metadata),
+        root: this.createTreeNode(
+          rootStamp,
+          [],
+          currentDepth,
+          params.include_metadata,
+        ),
         nodes: new Map(),
         edges: [],
         totalNodes: 1,
@@ -645,7 +735,7 @@ export class GetStampDependenciesTool extends BaseTool<
     }
 
     visited.add(rootCpid);
-    context?.logger?.debug('Building dependency tree', {
+    context?.logger?.debug("Building dependency tree", {
       cpid: rootCpid,
       depth: currentDepth,
       visited: visited.size,
@@ -655,11 +745,17 @@ export class GetStampDependenciesTool extends BaseTool<
     let dependencies: StampDependency[] = [];
     if (rootStamp.stamp_base64) {
       try {
-        const rawContent = Buffer.from(rootStamp.stamp_base64, 'base64').toString('utf8');
+        const rawContent = Buffer.from(
+          rootStamp.stamp_base64,
+          "base64",
+        ).toString("utf8");
         const parsedJs = this.parser.parseJavaScript(rawContent);
         dependencies = parsedJs.dependencies;
       } catch (error) {
-        context?.logger?.warn('Failed to parse stamp content', { cpid: rootCpid, error });
+        context?.logger?.warn("Failed to parse stamp content", {
+          cpid: rootCpid,
+          error,
+        });
       }
     }
 
@@ -674,7 +770,7 @@ export class GetStampDependenciesTool extends BaseTool<
     if (params.resolve_all && dependencies.length > 0) {
       for (const dep of dependencies) {
         // Skip HTML data dependencies (not actual stamps)
-        if (dep.type === 'html' || !dep.cpid || !dep.cpid.match(/^A[0-9]+$/)) {
+        if (dep.type === "html" || !dep.cpid || !dep.cpid.match(/^A[0-9]+$/)) {
           continue;
         }
 
@@ -682,7 +778,7 @@ export class GetStampDependenciesTool extends BaseTool<
           // Check for circular reference
           if (visited.has(dep.cpid)) {
             circularRefs.push(dep.cpid);
-            context?.logger?.warn('Circular dependency detected', {
+            context?.logger?.warn("Circular dependency detected", {
               from: rootCpid,
               to: dep.cpid,
             });
@@ -690,7 +786,9 @@ export class GetStampDependenciesTool extends BaseTool<
           }
 
           // Resolve the dependency
-          const searchResults = await this.apiClient.searchStamps({ cpid: dep.cpid });
+          const searchResults = await this.apiClient.searchStamps({
+            cpid: dep.cpid,
+          });
           if (searchResults.length > 0) {
             const depStamp = searchResults[0];
             const depStampId = depStamp.stamp;
@@ -704,13 +802,15 @@ export class GetStampDependenciesTool extends BaseTool<
                 params,
                 context,
                 new Set(visited),
-                currentDepth + 1
+                currentDepth + 1,
               );
 
               childNodes.push(childTree.root);
 
               // Merge child tree data
-              childTree.nodes.forEach((node: any, cpid: string) => allNodes.set(cpid, node));
+              childTree.nodes.forEach((node: any, cpid: string) =>
+                allNodes.set(cpid, node),
+              );
               allEdges.push(...childTree.edges);
               circularRefs.push(...childTree.circularReferences);
               totalNodes += childTree.totalNodes;
@@ -725,7 +825,7 @@ export class GetStampDependenciesTool extends BaseTool<
             }
           }
         } catch (error) {
-          context?.logger?.warn('Failed to resolve dependency', {
+          context?.logger?.warn("Failed to resolve dependency", {
             cpid: dep.cpid,
             error: error instanceof Error ? error.message : String(error),
           });
@@ -738,7 +838,7 @@ export class GetStampDependenciesTool extends BaseTool<
       rootStamp,
       childNodes,
       currentDepth,
-      params.include_metadata
+      params.include_metadata,
     );
     allNodes.set(rootCpid, rootNode);
 
@@ -759,7 +859,7 @@ export class GetStampDependenciesTool extends BaseTool<
     stamp: Stamp,
     children: any[],
     depth: number,
-    includeMetadata: boolean
+    includeMetadata: boolean,
   ): any {
     const node: any = {
       cpid: stamp.cpid,
@@ -784,15 +884,19 @@ export class GetStampDependenciesTool extends BaseTool<
   /**
    * Format dependency tree based on requested output format
    */
-  private formatDependencyTree(tree: any, format: string, context?: ToolContext): string {
+  private formatDependencyTree(
+    tree: any,
+    format: string,
+    context?: ToolContext,
+  ): string {
     switch (format) {
-      case 'tree':
+      case "tree":
         return this.formatAsTree(tree);
-      case 'mermaid':
+      case "mermaid":
         return this.formatAsMermaid(tree);
-      case 'graph':
+      case "graph":
         return this.formatAsGraph(tree);
-      case 'json':
+      case "json":
         return JSON.stringify(tree, null, 2);
       default:
         return this.formatAsTree(tree);
@@ -805,9 +909,9 @@ export class GetStampDependenciesTool extends BaseTool<
   private formatAsTree(tree: any): string {
     const lines: string[] = [];
 
-    lines.push('🌳 Stamp Dependency Tree');
-    lines.push('========================');
-    lines.push('');
+    lines.push("🌳 Stamp Dependency Tree");
+    lines.push("========================");
+    lines.push("");
 
     // Summary
     lines.push(`📊 Tree Summary:`);
@@ -815,31 +919,38 @@ export class GetStampDependenciesTool extends BaseTool<
     lines.push(`   Max Depth: ${tree.maxDepth}`);
     lines.push(`   Edges: ${tree.edges.length}`);
     if (tree.circularReferences.length > 0) {
-      lines.push(`   ⚠️ Circular References: ${tree.circularReferences.length}`);
+      lines.push(
+        `   ⚠️ Circular References: ${tree.circularReferences.length}`,
+      );
     }
-    lines.push('');
+    lines.push("");
 
     // Tree structure
-    lines.push('🏗️ Dependency Structure:');
-    this.renderTreeNode(tree.root, lines, '', true);
+    lines.push("🏗️ Dependency Structure:");
+    this.renderTreeNode(tree.root, lines, "", true);
 
     // Circular references warning
     if (tree.circularReferences.length > 0) {
-      lines.push('');
-      lines.push('⚠️ Circular References Detected:');
+      lines.push("");
+      lines.push("⚠️ Circular References Detected:");
       tree.circularReferences.forEach((cpid: string) => {
         lines.push(`   - ${cpid}`);
       });
     }
 
-    return lines.join('\n');
+    return lines.join("\n");
   }
 
   /**
    * Recursively render tree nodes
    */
-  private renderTreeNode(node: any, lines: string[], prefix: string, isLast: boolean): void {
-    const connector = isLast ? '└── ' : '├── ';
+  private renderTreeNode(
+    node: any,
+    lines: string[],
+    prefix: string,
+    isLast: boolean,
+  ): void {
+    const connector = isLast ? "└── " : "├── ";
     const stampInfo = node.metadata
       ? ` (ID: ${node.stampId}, Creator: ${node.metadata.creator?.substring(0, 20)}...)`
       : ` (ID: ${node.stampId})`;
@@ -847,14 +958,14 @@ export class GetStampDependenciesTool extends BaseTool<
     lines.push(`${prefix}${connector}📄 ${node.cpid}${stampInfo}`);
 
     if (node.metadata) {
-      const childPrefix = prefix + (isLast ? '    ' : '│   ');
+      const childPrefix = prefix + (isLast ? "    " : "│   ");
       lines.push(`${childPrefix}├─ Type: ${node.metadata.mimetype}`);
       lines.push(`${childPrefix}├─ Block: ${node.metadata.blockIndex}`);
       lines.push(`${childPrefix}└─ Supply: ${node.metadata.supply}`);
     }
 
     // Render children
-    const newPrefix = prefix + (isLast ? '    ' : '│   ');
+    const newPrefix = prefix + (isLast ? "    " : "│   ");
     node.children.forEach((child: any, index: number) => {
       const childIsLast = index === node.children.length - 1;
       this.renderTreeNode(child, lines, newPrefix, childIsLast);
@@ -867,18 +978,18 @@ export class GetStampDependenciesTool extends BaseTool<
   private formatAsMermaid(tree: any): string {
     const lines: string[] = [];
 
-    lines.push('```mermaid');
-    lines.push('graph TD');
-    lines.push('');
+    lines.push("```mermaid");
+    lines.push("graph TD");
+    lines.push("");
 
     // Add nodes
     tree.nodes.forEach((node: any, cpid: string) => {
-      const shortCpid = cpid.substring(0, 8) + '...';
+      const shortCpid = cpid.substring(0, 8) + "...";
       const nodeLabel = `${shortCpid}<br/>ID: ${node.stampId}`;
       lines.push(`    ${this.sanitizeMermaidId(cpid)}["${nodeLabel}"]`);
     });
 
-    lines.push('');
+    lines.push("");
 
     // Add edges
     tree.edges.forEach((edge: any) => {
@@ -889,20 +1000,20 @@ export class GetStampDependenciesTool extends BaseTool<
 
     // Add circular reference warnings
     if (tree.circularReferences.length > 0) {
-      lines.push('');
-      lines.push('    %% Circular references detected:');
+      lines.push("");
+      lines.push("    %% Circular references detected:");
       tree.circularReferences.forEach((cpid: string) => {
         lines.push(`    %% - ${cpid}`);
       });
     }
 
-    lines.push('```');
-    lines.push('');
+    lines.push("```");
+    lines.push("");
     lines.push(
-      `**Graph Statistics:** ${tree.totalNodes} nodes, ${tree.edges.length} edges, max depth ${tree.maxDepth}`
+      `**Graph Statistics:** ${tree.totalNodes} nodes, ${tree.edges.length} edges, max depth ${tree.maxDepth}`,
     );
 
-    return lines.join('\n');
+    return lines.join("\n");
   }
 
   /**
@@ -911,33 +1022,35 @@ export class GetStampDependenciesTool extends BaseTool<
   private formatAsGraph(tree: any): string {
     const lines: string[] = [];
 
-    lines.push('📊 Dependency Graph (Adjacency List)');
-    lines.push('====================================');
-    lines.push('');
+    lines.push("📊 Dependency Graph (Adjacency List)");
+    lines.push("====================================");
+    lines.push("");
 
     tree.nodes.forEach((node: any, cpid: string) => {
       lines.push(`🔗 ${cpid} (ID: ${node.stampId}, Depth: ${node.depth})`);
 
       // Find outgoing edges
-      const outgoingEdges = tree.edges.filter((edge: any) => edge.from === cpid);
+      const outgoingEdges = tree.edges.filter(
+        (edge: any) => edge.from === cpid,
+      );
       if (outgoingEdges.length > 0) {
         outgoingEdges.forEach((edge: any) => {
           lines.push(`   └─ ${edge.type} → ${edge.to}`);
         });
       } else {
-        lines.push('   └─ (no dependencies)');
+        lines.push("   └─ (no dependencies)");
       }
-      lines.push('');
+      lines.push("");
     });
 
-    return lines.join('\n');
+    return lines.join("\n");
   }
 
   /**
    * Sanitize CPID for Mermaid node IDs
    */
   private sanitizeMermaidId(cpid: string): string {
-    return cpid.replace(/[^a-zA-Z0-9]/g, '_');
+    return cpid.replace(/[^a-zA-Z0-9]/g, "_");
   }
 }
 
@@ -948,60 +1061,60 @@ export class AnalyzeStampPatternsTool extends BaseTool<
   z.input<typeof AnalyzeStampPatternsParamsSchema>,
   AnalyzeStampPatternsParams
 > {
-  public readonly name = 'analyze_stamp_patterns';
+  public readonly name = "analyze_stamp_patterns";
   public readonly schema = AnalyzeStampPatternsParamsSchema;
 
   public readonly description =
-    'Analyze patterns across multiple recursive stamps to identify common libraries, frameworks, and coding techniques used in the ecosystem';
+    "Analyze patterns across multiple recursive stamps to identify common libraries, frameworks, and coding techniques used in the ecosystem";
 
-  public readonly inputSchema: MCPTool['inputSchema'] = {
-    type: 'object',
+  public readonly inputSchema: MCPTool["inputSchema"] = {
+    type: "object",
     properties: {
       sample_size: {
-        type: 'number',
-        description: 'Number of stamps to analyze for patterns',
+        type: "number",
+        description: "Number of stamps to analyze for patterns",
         default: 1000,
         minimum: 1,
         maximum: 10000,
       },
       pattern_types: {
-        type: 'array',
+        type: "array",
         items: {
-          type: 'string',
+          type: "string",
           enum: [
-            'frameworks',
-            'loading_strategies',
-            'error_handling',
-            'composition_patterns',
-            'optimization_techniques',
-            'all',
+            "frameworks",
+            "loading_strategies",
+            "error_handling",
+            "composition_patterns",
+            "optimization_techniques",
+            "all",
           ],
         },
-        description: 'Types of patterns to analyze',
-        default: ['all'],
+        description: "Types of patterns to analyze",
+        default: ["all"],
       },
       complexity_analysis: {
-        type: 'boolean',
-        description: 'Include complexity analysis for discovered patterns',
+        type: "boolean",
+        description: "Include complexity analysis for discovered patterns",
         default: true,
       },
       min_occurrences: {
-        type: 'number',
-        description: 'Minimum number of occurrences to consider a pattern',
+        type: "number",
+        description: "Minimum number of occurrences to consider a pattern",
         default: 3,
         minimum: 2,
         maximum: 100,
       },
       include_examples: {
-        type: 'boolean',
-        description: 'Include code examples for each pattern',
+        type: "boolean",
+        description: "Include code examples for each pattern",
         default: true,
       },
       sort_by: {
-        type: 'string',
-        enum: ['frequency', 'complexity', 'alphabetical'],
-        description: 'How to sort the results',
-        default: 'frequency',
+        type: "string",
+        enum: ["frequency", "complexity", "alphabetical"],
+        description: "How to sort the results",
+        default: "frequency",
       },
     },
     required: [],
@@ -1015,20 +1128,20 @@ export class AnalyzeStampPatternsTool extends BaseTool<
   private apiClient?: StampchainClient;
 
   protected validateInput(
-    input: z.input<typeof AnalyzeStampPatternsParamsSchema>
+    input: z.input<typeof AnalyzeStampPatternsParamsSchema>,
   ): AnalyzeStampPatternsParams {
     return AnalyzeStampPatternsParamsSchema.parse(input);
   }
 
   public async execute(
     params: AnalyzeStampPatternsParams,
-    context?: ToolContext
+    context?: ToolContext,
   ): Promise<ToolResponse> {
-    const logger = createLogger('AnalyzeStampPatternsTool');
+    const logger = createLogger("AnalyzeStampPatternsTool");
     const startTime = Date.now();
 
     try {
-      logger.info('Starting stamp pattern analysis', {
+      logger.info("Starting stamp pattern analysis", {
         sampleSize: params.sample_size,
         patternTypes: params.pattern_types,
         minOccurrences: params.min_occurrences,
@@ -1038,17 +1151,29 @@ export class AnalyzeStampPatternsTool extends BaseTool<
       const apiClient = this.apiClient || new StampchainClient();
 
       // Get sample of stamps to analyze
-      const stamps = await this.getSampleStamps(apiClient, params.sample_size, logger);
+      const stamps = await this.getSampleStamps(
+        apiClient,
+        params.sample_size,
+        logger,
+      );
       logger.info(`Retrieved ${stamps.length} stamps for analysis`);
 
       // Analyze patterns across the stamps
-      const patternAnalysis = await this.analyzePatterns(stamps, params, logger);
+      const patternAnalysis = await this.analyzePatterns(
+        stamps,
+        params,
+        logger,
+      );
 
       // Generate recommendations based on patterns
-      const recommendations = this.generateRecommendations(patternAnalysis.discovered_patterns);
+      const recommendations = this.generateRecommendations(
+        patternAnalysis.discovered_patterns,
+      );
 
       // Calculate trending patterns
-      const trendingPatterns = this.calculateTrendingPatterns(patternAnalysis.discovered_patterns);
+      const trendingPatterns = this.calculateTrendingPatterns(
+        patternAnalysis.discovered_patterns,
+      );
 
       // Build final result
       const result: StampPatternAnalysisResult = {
@@ -1066,24 +1191,24 @@ export class AnalyzeStampPatternsTool extends BaseTool<
         statistics: patternAnalysis.statistics,
       };
 
-      logger.info('Pattern analysis completed', {
+      logger.info("Pattern analysis completed", {
         patternsFound: result.statistics.total_patterns_found,
         categoriesAnalyzed: result.pattern_categories.length,
         duration: result.analysis_metadata.analysis_duration_ms,
       });
 
       return multiResponse(
-        { type: 'text', text: this.formatPatternAnalysisReport(result) },
-        { type: 'text', text: JSON.stringify(result, null, 2) }
+        { type: "text", text: this.formatPatternAnalysisReport(result) },
+        { type: "text", text: JSON.stringify(result, null, 2) },
       );
     } catch (error) {
-      logger.error('Pattern analysis failed', {
+      logger.error("Pattern analysis failed", {
         error: error instanceof Error ? error.message : String(error),
       });
       throw new ToolExecutionError(
         `Failed to analyze stamp patterns: ${error instanceof Error ? error.message : String(error)}`,
-        'PATTERN_ANALYSIS_ERROR',
-        { originalError: error }
+        "PATTERN_ANALYSIS_ERROR",
+        { originalError: error },
       );
     }
   }
@@ -1094,7 +1219,7 @@ export class AnalyzeStampPatternsTool extends BaseTool<
   private async getSampleStamps(
     apiClient: StampchainClient,
     sampleSize: number,
-    logger: any
+    logger: any,
   ): Promise<any[]> {
     try {
       // Get recent stamps with pagination
@@ -1106,7 +1231,7 @@ export class AnalyzeStampPatternsTool extends BaseTool<
         const response = await apiClient.searchStamps({
           page,
           limit: Math.min(pageSize, sampleSize - stamps.length),
-          sort_order: 'DESC',
+          sort_order: "DESC",
         });
 
         if (!response || response.length === 0) {
@@ -1118,14 +1243,14 @@ export class AnalyzeStampPatternsTool extends BaseTool<
 
         // Avoid infinite loops
         if (page > 100) {
-          logger.warn('Reached maximum page limit while collecting stamps');
+          logger.warn("Reached maximum page limit while collecting stamps");
           break;
         }
       }
 
       return stamps.slice(0, sampleSize);
     } catch (error) {
-      logger.error('Failed to retrieve stamps for analysis', {
+      logger.error("Failed to retrieve stamps for analysis", {
         error: error instanceof Error ? error.message : String(error),
       });
       throw error;
@@ -1138,7 +1263,7 @@ export class AnalyzeStampPatternsTool extends BaseTool<
   private async analyzePatterns(
     stamps: any[],
     params: AnalyzeStampPatternsParams,
-    logger: any
+    logger: any,
   ): Promise<{
     discovered_patterns: PatternUsageStats[];
     pattern_categories: Array<{
@@ -1157,7 +1282,9 @@ export class AnalyzeStampPatternsTool extends BaseTool<
     const patternMap = new Map<string, PatternUsageStats>();
     const parser = new RecursiveStampParser();
 
-    logger.info('Analyzing patterns across stamps', { totalStamps: stamps.length });
+    logger.info("Analyzing patterns across stamps", {
+      totalStamps: stamps.length,
+    });
 
     for (const stamp of stamps) {
       try {
@@ -1167,10 +1294,17 @@ export class AnalyzeStampPatternsTool extends BaseTool<
         }
 
         // Decode and analyze the stamp content
-        const content = Buffer.from(stamp.stamp_base64, 'base64').toString('utf-8');
+        const content = Buffer.from(stamp.stamp_base64, "base64").toString(
+          "utf-8",
+        );
 
         // Detect patterns in this stamp
-        const detectedPatterns = await this.detectPatternsInStamp(content, stamp, parser, params);
+        const detectedPatterns = await this.detectPatternsInStamp(
+          content,
+          stamp,
+          parser,
+          params,
+        );
 
         // Update pattern statistics
         for (const pattern of detectedPatterns) {
@@ -1208,7 +1342,7 @@ export class AnalyzeStampPatternsTool extends BaseTool<
           }
         }
       } catch (error) {
-        logger.warn('Failed to analyze stamp for patterns', {
+        logger.warn("Failed to analyze stamp for patterns", {
           stampId: stamp.stamp,
           error: error instanceof Error ? error.message : String(error),
         });
@@ -1218,7 +1352,7 @@ export class AnalyzeStampPatternsTool extends BaseTool<
 
     // Filter patterns by minimum occurrences
     const filteredPatterns = Array.from(patternMap.values()).filter(
-      (pattern) => pattern.occurrences >= params.min_occurrences
+      (pattern) => pattern.occurrences >= params.min_occurrences,
     );
 
     // Calculate frequency percentages
@@ -1262,7 +1396,7 @@ export class AnalyzeStampPatternsTool extends BaseTool<
     content: string,
     stamp: any,
     parser: RecursiveStampParser,
-    params: AnalyzeStampPatternsParams
+    params: AnalyzeStampPatternsParams,
   ): Promise<
     Array<{
       pattern_id: string;
@@ -1286,194 +1420,211 @@ export class AnalyzeStampPatternsTool extends BaseTool<
 
     const shouldAnalyze = (
       category:
-        | 'frameworks'
-        | 'loading_strategies'
-        | 'error_handling'
-        | 'composition_patterns'
-        | 'optimization_techniques'
-    ) => params.pattern_types.includes('all') || params.pattern_types.includes(category);
+        | "frameworks"
+        | "loading_strategies"
+        | "error_handling"
+        | "composition_patterns"
+        | "optimization_techniques",
+    ) =>
+      params.pattern_types.includes("all") ||
+      params.pattern_types.includes(category);
 
     // Framework detection
-    if (shouldAnalyze('frameworks')) {
-      if (content.includes('Append') && content.includes('t.js(') && content.includes('t.html(')) {
+    if (shouldAnalyze("frameworks")) {
+      if (
+        content.includes("Append") &&
+        content.includes("t.js(") &&
+        content.includes("t.html(")
+      ) {
         patterns.push({
-          pattern_id: 'append_framework',
-          pattern_name: 'Append Framework',
-          description: 'Uses the Append framework for modular stamp composition',
-          category: 'frameworks',
+          pattern_id: "append_framework",
+          pattern_name: "Append Framework",
+          description:
+            "Uses the Append framework for modular stamp composition",
+          category: "frameworks",
           complexity_score: 6,
-          code_snippet: this.extractCodeSnippet(content, 'Append'),
+          code_snippet: this.extractCodeSnippet(content, "Append"),
         });
       }
 
-      if (content.includes('React') || content.includes('createElement')) {
+      if (content.includes("React") || content.includes("createElement")) {
         patterns.push({
-          pattern_id: 'react_framework',
-          pattern_name: 'React Framework',
-          description: 'Uses React for component-based UI development',
-          category: 'frameworks',
+          pattern_id: "react_framework",
+          pattern_name: "React Framework",
+          description: "Uses React for component-based UI development",
+          category: "frameworks",
           complexity_score: 8,
-          code_snippet: this.extractCodeSnippet(content, 'React'),
+          code_snippet: this.extractCodeSnippet(content, "React"),
         });
       }
 
-      if (content.includes('Vue') || content.includes('createApp')) {
+      if (content.includes("Vue") || content.includes("createApp")) {
         patterns.push({
-          pattern_id: 'vue_framework',
-          pattern_name: 'Vue Framework',
-          description: 'Uses Vue.js for reactive UI development',
-          category: 'frameworks',
+          pattern_id: "vue_framework",
+          pattern_name: "Vue Framework",
+          description: "Uses Vue.js for reactive UI development",
+          category: "frameworks",
           complexity_score: 7,
-          code_snippet: this.extractCodeSnippet(content, 'Vue'),
+          code_snippet: this.extractCodeSnippet(content, "Vue"),
         });
       }
     }
 
     // Loading strategy detection
-    if (shouldAnalyze('loading_strategies')) {
-      if (content.includes('/s/') && content.includes('script')) {
+    if (shouldAnalyze("loading_strategies")) {
+      if (content.includes("/s/") && content.includes("script")) {
         patterns.push({
-          pattern_id: 'dynamic_script_loading',
-          pattern_name: 'Dynamic Script Loading',
-          description: 'Dynamically loads JavaScript from other stamps',
-          category: 'loading_strategies',
+          pattern_id: "dynamic_script_loading",
+          pattern_name: "Dynamic Script Loading",
+          description: "Dynamically loads JavaScript from other stamps",
+          category: "loading_strategies",
           complexity_score: 5,
-          code_snippet: this.extractCodeSnippet(content, '/s/'),
+          code_snippet: this.extractCodeSnippet(content, "/s/"),
         });
       }
 
-      if (content.includes('async') && content.includes('await')) {
+      if (content.includes("async") && content.includes("await")) {
         patterns.push({
-          pattern_id: 'async_loading',
-          pattern_name: 'Asynchronous Loading',
-          description: 'Uses async/await for non-blocking resource loading',
-          category: 'loading_strategies',
+          pattern_id: "async_loading",
+          pattern_name: "Asynchronous Loading",
+          description: "Uses async/await for non-blocking resource loading",
+          category: "loading_strategies",
           complexity_score: 4,
-          code_snippet: this.extractCodeSnippet(content, 'async'),
+          code_snippet: this.extractCodeSnippet(content, "async"),
         });
       }
 
       if (
-        content.includes('Promise') &&
-        (content.includes('.then(') || content.includes('.catch('))
+        content.includes("Promise") &&
+        (content.includes(".then(") || content.includes(".catch("))
       ) {
         patterns.push({
-          pattern_id: 'promise_based_loading',
-          pattern_name: 'Promise-based Loading',
-          description: 'Uses Promises for asynchronous resource management',
-          category: 'loading_strategies',
+          pattern_id: "promise_based_loading",
+          pattern_name: "Promise-based Loading",
+          description: "Uses Promises for asynchronous resource management",
+          category: "loading_strategies",
           complexity_score: 5,
-          code_snippet: this.extractCodeSnippet(content, 'Promise'),
+          code_snippet: this.extractCodeSnippet(content, "Promise"),
         });
       }
     }
 
     // Error handling detection
-    if (shouldAnalyze('error_handling')) {
-      if (content.includes('try') && content.includes('catch')) {
+    if (shouldAnalyze("error_handling")) {
+      if (content.includes("try") && content.includes("catch")) {
         patterns.push({
-          pattern_id: 'try_catch_error_handling',
-          pattern_name: 'Try-Catch Error Handling',
-          description: 'Uses try-catch blocks for error management',
-          category: 'error_handling',
+          pattern_id: "try_catch_error_handling",
+          pattern_name: "Try-Catch Error Handling",
+          description: "Uses try-catch blocks for error management",
+          category: "error_handling",
           complexity_score: 3,
-          code_snippet: this.extractCodeSnippet(content, 'try'),
+          code_snippet: this.extractCodeSnippet(content, "try"),
         });
       }
 
-      if (content.includes('.error(') || content.includes('console.error')) {
+      if (content.includes(".error(") || content.includes("console.error")) {
         patterns.push({
-          pattern_id: 'console_error_logging',
-          pattern_name: 'Console Error Logging',
-          description: 'Logs errors to console for debugging',
-          category: 'error_handling',
+          pattern_id: "console_error_logging",
+          pattern_name: "Console Error Logging",
+          description: "Logs errors to console for debugging",
+          category: "error_handling",
           complexity_score: 2,
-          code_snippet: this.extractCodeSnippet(content, 'error'),
+          code_snippet: this.extractCodeSnippet(content, "error"),
         });
       }
 
-      if (content.includes('onerror') || content.includes("addEventListener('error'")) {
+      if (
+        content.includes("onerror") ||
+        content.includes("addEventListener('error'")
+      ) {
         patterns.push({
-          pattern_id: 'global_error_handling',
-          pattern_name: 'Global Error Handling',
-          description: 'Implements global error handlers',
-          category: 'error_handling',
+          pattern_id: "global_error_handling",
+          pattern_name: "Global Error Handling",
+          description: "Implements global error handlers",
+          category: "error_handling",
           complexity_score: 4,
-          code_snippet: this.extractCodeSnippet(content, 'onerror'),
+          code_snippet: this.extractCodeSnippet(content, "onerror"),
         });
       }
     }
 
     // Composition patterns
-    if (shouldAnalyze('composition_patterns')) {
+    if (shouldAnalyze("composition_patterns")) {
       const cpidMatches = content.match(/A\d{19}/g);
       if (cpidMatches && cpidMatches.length > 1) {
         patterns.push({
-          pattern_id: 'multi_stamp_composition',
-          pattern_name: 'Multi-Stamp Composition',
-          description: 'Composes multiple stamps into a single artwork',
-          category: 'composition_patterns',
+          pattern_id: "multi_stamp_composition",
+          pattern_name: "Multi-Stamp Composition",
+          description: "Composes multiple stamps into a single artwork",
+          category: "composition_patterns",
           complexity_score: 7,
           code_snippet: this.extractCodeSnippet(content, cpidMatches[0]),
           variation_notes: `References ${cpidMatches.length} other stamps`,
         });
       }
 
-      if (content.includes('createElement') && content.includes('appendChild')) {
+      if (
+        content.includes("createElement") &&
+        content.includes("appendChild")
+      ) {
         patterns.push({
-          pattern_id: 'dom_manipulation',
-          pattern_name: 'DOM Manipulation',
-          description: 'Dynamically creates and modifies DOM elements',
-          category: 'composition_patterns',
+          pattern_id: "dom_manipulation",
+          pattern_name: "DOM Manipulation",
+          description: "Dynamically creates and modifies DOM elements",
+          category: "composition_patterns",
           complexity_score: 5,
-          code_snippet: this.extractCodeSnippet(content, 'createElement'),
+          code_snippet: this.extractCodeSnippet(content, "createElement"),
         });
       }
 
-      if (content.includes('innerHTML') || content.includes('textContent')) {
+      if (content.includes("innerHTML") || content.includes("textContent")) {
         patterns.push({
-          pattern_id: 'content_injection',
-          pattern_name: 'Content Injection',
-          description: 'Injects content into existing DOM elements',
-          category: 'composition_patterns',
+          pattern_id: "content_injection",
+          pattern_name: "Content Injection",
+          description: "Injects content into existing DOM elements",
+          category: "composition_patterns",
           complexity_score: 3,
-          code_snippet: this.extractCodeSnippet(content, 'innerHTML'),
+          code_snippet: this.extractCodeSnippet(content, "innerHTML"),
         });
       }
     }
 
     // Optimization techniques
-    if (shouldAnalyze('optimization_techniques')) {
-      if (content.includes('requestAnimationFrame')) {
+    if (shouldAnalyze("optimization_techniques")) {
+      if (content.includes("requestAnimationFrame")) {
         patterns.push({
-          pattern_id: 'animation_frame_optimization',
-          pattern_name: 'Animation Frame Optimization',
-          description: 'Uses requestAnimationFrame for smooth animations',
-          category: 'optimization_techniques',
+          pattern_id: "animation_frame_optimization",
+          pattern_name: "Animation Frame Optimization",
+          description: "Uses requestAnimationFrame for smooth animations",
+          category: "optimization_techniques",
           complexity_score: 6,
-          code_snippet: this.extractCodeSnippet(content, 'requestAnimationFrame'),
+          code_snippet: this.extractCodeSnippet(
+            content,
+            "requestAnimationFrame",
+          ),
         });
       }
 
-      if (content.includes('debounce') || content.includes('throttle')) {
+      if (content.includes("debounce") || content.includes("throttle")) {
         patterns.push({
-          pattern_id: 'performance_throttling',
-          pattern_name: 'Performance Throttling',
-          description: 'Uses debouncing or throttling for performance optimization',
-          category: 'optimization_techniques',
+          pattern_id: "performance_throttling",
+          pattern_name: "Performance Throttling",
+          description:
+            "Uses debouncing or throttling for performance optimization",
+          category: "optimization_techniques",
           complexity_score: 5,
-          code_snippet: this.extractCodeSnippet(content, 'debounce'),
+          code_snippet: this.extractCodeSnippet(content, "debounce"),
         });
       }
 
-      if (content.includes('lazy') || content.includes('defer')) {
+      if (content.includes("lazy") || content.includes("defer")) {
         patterns.push({
-          pattern_id: 'lazy_loading',
-          pattern_name: 'Lazy Loading',
-          description: 'Implements lazy loading for better performance',
-          category: 'optimization_techniques',
+          pattern_id: "lazy_loading",
+          pattern_name: "Lazy Loading",
+          description: "Implements lazy loading for better performance",
+          category: "optimization_techniques",
           complexity_score: 4,
-          code_snippet: this.extractCodeSnippet(content, 'lazy'),
+          code_snippet: this.extractCodeSnippet(content, "lazy"),
         });
       }
     }
@@ -1484,9 +1635,13 @@ export class AnalyzeStampPatternsTool extends BaseTool<
   /**
    * Extract a relevant code snippet around a keyword
    */
-  private extractCodeSnippet(content: string, keyword: string, maxLength: number = 200): string {
+  private extractCodeSnippet(
+    content: string,
+    keyword: string,
+    maxLength: number = 200,
+  ): string {
     const index = content.indexOf(keyword);
-    if (index === -1) return '';
+    if (index === -1) return "";
 
     const start = Math.max(0, index - 50);
     const end = Math.min(content.length, index + maxLength);
@@ -1500,13 +1655,13 @@ export class AnalyzeStampPatternsTool extends BaseTool<
    */
   private sortPatterns(patterns: PatternUsageStats[], sortBy: string): void {
     switch (sortBy) {
-      case 'frequency':
+      case "frequency":
         patterns.sort((a, b) => b.occurrences - a.occurrences);
         break;
-      case 'complexity':
+      case "complexity":
         patterns.sort((a, b) => b.complexity_score - a.complexity_score);
         break;
-      case 'alphabetical':
+      case "alphabetical":
         patterns.sort((a, b) => a.pattern_name.localeCompare(b.pattern_name));
         break;
     }
@@ -1528,7 +1683,10 @@ export class AnalyzeStampPatternsTool extends BaseTool<
 
     for (const pattern of patterns) {
       if (!categoryMap.has(pattern.category)) {
-        categoryMap.set(pattern.category, { patterns: [], totalOccurrences: 0 });
+        categoryMap.set(pattern.category, {
+          patterns: [],
+          totalOccurrences: 0,
+        });
       }
       const categoryData = categoryMap.get(pattern.category)!;
       categoryData.patterns.push(pattern);
@@ -1540,7 +1698,8 @@ export class AnalyzeStampPatternsTool extends BaseTool<
       pattern_count: data.patterns.length,
       total_occurrences: data.totalOccurrences,
       average_complexity:
-        data.patterns.reduce((sum, p) => sum + p.complexity_score, 0) / data.patterns.length,
+        data.patterns.reduce((sum, p) => sum + p.complexity_score, 0) /
+        data.patterns.length,
     }));
   }
 
@@ -1556,17 +1715,19 @@ export class AnalyzeStampPatternsTool extends BaseTool<
     const mostCommon = patterns.length > 0 ? patterns[0] : null;
     const avgComplexity =
       patterns.length > 0
-        ? patterns.reduce((sum, p) => sum + p.complexity_score, 0) / patterns.length
+        ? patterns.reduce((sum, p) => sum + p.complexity_score, 0) /
+          patterns.length
         : 0;
 
     const patternsByCategory: Record<string, number> = {};
     for (const pattern of patterns) {
-      patternsByCategory[pattern.category] = (patternsByCategory[pattern.category] || 0) + 1;
+      patternsByCategory[pattern.category] =
+        (patternsByCategory[pattern.category] || 0) + 1;
     }
 
     return {
       total_patterns_found: patterns.length,
-      most_common_pattern: mostCommon?.pattern_name || 'None',
+      most_common_pattern: mostCommon?.pattern_name || "None",
       average_pattern_complexity: avgComplexity,
       patterns_by_category: patternsByCategory,
     };
@@ -1576,13 +1737,13 @@ export class AnalyzeStampPatternsTool extends BaseTool<
    * Generate recommendations based on discovered patterns
    */
   private generateRecommendations(patterns: PatternUsageStats[]): Array<{
-    type: 'beginner_friendly' | 'advanced' | 'performance' | 'security';
+    type: "beginner_friendly" | "advanced" | "performance" | "security";
     pattern_id: string;
     reason: string;
     difficulty_level: number;
   }> {
     const recommendations: Array<{
-      type: 'beginner_friendly' | 'advanced' | 'performance' | 'security';
+      type: "beginner_friendly" | "advanced" | "performance" | "security";
       pattern_id: string;
       reason: string;
       difficulty_level: number;
@@ -1592,7 +1753,7 @@ export class AnalyzeStampPatternsTool extends BaseTool<
       // Beginner-friendly patterns
       if (pattern.complexity_score <= 3 && pattern.frequency_percentage > 10) {
         recommendations.push({
-          type: 'beginner_friendly',
+          type: "beginner_friendly",
           pattern_id: pattern.pattern_id,
           reason: `Common pattern with low complexity (${pattern.complexity_score}/10) used in ${pattern.frequency_percentage.toFixed(1)}% of stamps`,
           difficulty_level: pattern.complexity_score,
@@ -1602,7 +1763,7 @@ export class AnalyzeStampPatternsTool extends BaseTool<
       // Advanced patterns
       if (pattern.complexity_score >= 7) {
         recommendations.push({
-          type: 'advanced',
+          type: "advanced",
           pattern_id: pattern.pattern_id,
           reason: `High complexity pattern (${pattern.complexity_score}/10) for experienced developers`,
           difficulty_level: pattern.complexity_score,
@@ -1610,21 +1771,22 @@ export class AnalyzeStampPatternsTool extends BaseTool<
       }
 
       // Performance patterns
-      if (pattern.category === 'optimization_techniques') {
+      if (pattern.category === "optimization_techniques") {
         recommendations.push({
-          type: 'performance',
+          type: "performance",
           pattern_id: pattern.pattern_id,
-          reason: 'Optimization technique that can improve stamp performance',
+          reason: "Optimization technique that can improve stamp performance",
           difficulty_level: pattern.complexity_score,
         });
       }
 
       // Security patterns
-      if (pattern.category === 'error_handling') {
+      if (pattern.category === "error_handling") {
         recommendations.push({
-          type: 'security',
+          type: "security",
           pattern_id: pattern.pattern_id,
-          reason: 'Error handling pattern that improves stamp reliability and security',
+          reason:
+            "Error handling pattern that improves stamp reliability and security",
           difficulty_level: pattern.complexity_score,
         });
       }
@@ -1656,29 +1818,31 @@ export class AnalyzeStampPatternsTool extends BaseTool<
   /**
    * Format the pattern analysis report for human readability
    */
-  private formatPatternAnalysisReport(result: StampPatternAnalysisResult): string {
+  private formatPatternAnalysisReport(
+    result: StampPatternAnalysisResult,
+  ): string {
     const report = [
-      '# Recursive Stamp Pattern Analysis Report',
-      '',
+      "# Recursive Stamp Pattern Analysis Report",
+      "",
       `**Analysis Date:** ${result.analysis_metadata.analysis_date}`,
       `**Stamps Analyzed:** ${result.analysis_metadata.total_stamps_analyzed}`,
       `**Analysis Duration:** ${result.analysis_metadata.analysis_duration_ms}ms`,
-      `**Pattern Types:** ${result.analysis_metadata.pattern_types_analyzed.join(', ')}`,
+      `**Pattern Types:** ${result.analysis_metadata.pattern_types_analyzed.join(", ")}`,
       `**Minimum Occurrences:** ${result.analysis_metadata.min_occurrences_threshold}`,
-      '',
-      '## 📊 Summary Statistics',
-      '',
+      "",
+      "## 📊 Summary Statistics",
+      "",
       `- **Total Patterns Found:** ${result.statistics.total_patterns_found}`,
       `- **Most Common Pattern:** ${result.statistics.most_common_pattern}`,
       `- **Average Complexity:** ${result.statistics.average_pattern_complexity.toFixed(1)}/10`,
-      '',
-      '### Patterns by Category:',
+      "",
+      "### Patterns by Category:",
       ...Object.entries(result.statistics.patterns_by_category).map(
-        ([category, count]) => `- **${category}:** ${count} patterns`
+        ([category, count]) => `- **${category}:** ${count} patterns`,
       ),
-      '',
-      '## 🔍 Discovered Patterns',
-      '',
+      "",
+      "## 🔍 Discovered Patterns",
+      "",
     ];
 
     // Add top patterns
@@ -1690,20 +1854,22 @@ export class AnalyzeStampPatternsTool extends BaseTool<
         `**Occurrences:** ${pattern.occurrences} (${pattern.frequency_percentage.toFixed(1)}%)`,
         `**Complexity:** ${pattern.complexity_score}/10`,
         `**Description:** ${pattern.description}`,
-        ''
+        "",
       );
 
       if (pattern.examples.length > 0) {
-        report.push('**Examples:**');
+        report.push("**Examples:**");
         for (const example of pattern.examples.slice(0, 2)) {
-          report.push(`- Stamp ${example.cpid}: \`${example.code_snippet.substring(0, 100)}...\``);
+          report.push(
+            `- Stamp ${example.cpid}: \`${example.code_snippet.substring(0, 100)}...\``,
+          );
         }
-        report.push('');
+        report.push("");
       }
     }
 
     // Add category breakdown
-    report.push('## 📈 Category Analysis', '');
+    report.push("## 📈 Category Analysis", "");
 
     for (const category of result.pattern_categories) {
       report.push(
@@ -1711,13 +1877,13 @@ export class AnalyzeStampPatternsTool extends BaseTool<
         `- **Patterns:** ${category.pattern_count}`,
         `- **Total Occurrences:** ${category.total_occurrences}`,
         `- **Average Complexity:** ${category.average_complexity.toFixed(1)}/10`,
-        ''
+        "",
       );
     }
 
     // Add recommendations
     if (result.recommendations.length > 0) {
-      report.push('## 💡 Recommendations', '');
+      report.push("## 💡 Recommendations", "");
 
       const recsByType = result.recommendations.reduce(
         (acc, rec) => {
@@ -1725,35 +1891,39 @@ export class AnalyzeStampPatternsTool extends BaseTool<
           acc[rec.type].push(rec);
           return acc;
         },
-        {} as Record<string, typeof result.recommendations>
+        {} as Record<string, typeof result.recommendations>,
       );
 
       for (const [type, recs] of Object.entries(recsByType)) {
-        report.push(`### ${type.replace('_', ' ').toUpperCase()}`);
+        report.push(`### ${type.replace("_", " ").toUpperCase()}`);
         for (const rec of recs.slice(0, 3)) {
-          const pattern = result.discovered_patterns.find((p) => p.pattern_id === rec.pattern_id);
-          report.push(`- **${pattern?.pattern_name || rec.pattern_id}**: ${rec.reason}`);
+          const pattern = result.discovered_patterns.find(
+            (p) => p.pattern_id === rec.pattern_id,
+          );
+          report.push(
+            `- **${pattern?.pattern_name || rec.pattern_id}**: ${rec.reason}`,
+          );
         }
-        report.push('');
+        report.push("");
       }
     }
 
     // Add trending patterns
     if (result.trending_patterns.length > 0) {
-      report.push('## 🚀 Trending Patterns', '');
+      report.push("## 🚀 Trending Patterns", "");
 
       for (const trending of result.trending_patterns) {
         const pattern = result.discovered_patterns.find(
-          (p) => p.pattern_id === trending.pattern_id
+          (p) => p.pattern_id === trending.pattern_id,
         );
         report.push(
-          `- **${pattern?.pattern_name || trending.pattern_id}**: ${trending.growth_rate.toFixed(1)}% adoption, ${trending.recent_adoptions} recent uses`
+          `- **${pattern?.pattern_name || trending.pattern_id}**: ${trending.growth_rate.toFixed(1)}% adoption, ${trending.recent_adoptions} recent uses`,
         );
       }
-      report.push('');
+      report.push("");
     }
 
-    return report.join('\n');
+    return report.join("\n");
   }
 }
 

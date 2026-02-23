@@ -3,7 +3,7 @@
  * These schemas provide runtime validation and type inference for SRC-20 tokens
  */
 
-import { z } from 'zod';
+import { z } from "zod";
 
 /**
  * Schema for SRC-20 token (aligned with Stampchain API SRC20Token model)
@@ -34,8 +34,8 @@ export const SRC101TokenSchema = z.object({
 export const TokenSchema = z.object({
   tx_hash: z.string(),
   block_index: z.number().int().nonnegative(),
-  p: z.string().describe('Protocol identifier'),
-  op: z.string().describe('Operation type'),
+  p: z.string().describe("Protocol identifier"),
+  op: z.string().describe("Operation type"),
   tick: z.string(),
   creator: z.string(),
   amt: z.number().nullable(),
@@ -73,9 +73,12 @@ export const TokenListResponseSchema = z.object({
  */
 export const TokenTickerSchema = z
   .string()
-  .min(1, 'Token ticker cannot be empty')
-  .max(10, 'Token ticker cannot exceed 10 characters')
-  .regex(/^[A-Z0-9]+$/i, 'Token ticker must contain only alphanumeric characters');
+  .min(1, "Token ticker cannot be empty")
+  .max(10, "Token ticker cannot exceed 10 characters")
+  .regex(
+    /^[A-Z0-9]+$/i,
+    "Token ticker must contain only alphanumeric characters",
+  );
 
 /**
  * Schema for token query parameters with enhanced validation
@@ -84,18 +87,23 @@ export const TokenQueryParamsSchema = z.object({
   query: TokenTickerSchema.optional(),
   deployer: z
     .string()
-    .min(26, 'Deployer address too short')
-    .max(62, 'Deployer address too long')
+    .min(26, "Deployer address too short")
+    .max(62, "Deployer address too long")
     .optional(),
-  sort_by: z.enum(['deploy_timestamp', 'holders', 'percent_minted']).optional(),
-  sort_order: z.enum(['ASC', 'DESC']).optional(),
-  page: z.number().int().positive().max(10000, 'Page number too large').optional(),
+  sort_by: z.enum(["deploy_timestamp", "holders", "percent_minted"]).optional(),
+  sort_order: z.enum(["ASC", "DESC"]).optional(),
+  page: z
+    .number()
+    .int()
+    .positive()
+    .max(10000, "Page number too large")
+    .optional(),
   page_size: z
     .number()
     .int()
     .positive()
-    .min(1, 'Page size must be at least 1')
-    .max(100, 'Page size cannot exceed 100')
+    .min(1, "Page size must be at least 1")
+    .max(100, "Page size cannot exceed 100")
     .optional(),
 });
 
@@ -103,35 +111,62 @@ export const TokenQueryParamsSchema = z.object({
  * Schema for MCP tool parameters when getting token info
  */
 export const GetTokenInfoParamsSchema = z.object({
-  tick: TokenTickerSchema.describe('The ticker symbol of the SRC-20 token'),
+  tick: TokenTickerSchema.describe("The ticker symbol of the SRC-20 token"),
   include_holders: z
     .boolean()
     .optional()
     .default(false)
-    .describe('Whether to include holder statistics'),
+    .describe("Whether to include holder statistics"),
   include_transfers: z
     .boolean()
     .optional()
     .default(false)
-    .describe('Whether to include recent transfer data'),
+    .describe("Whether to include recent transfer data"),
 });
 
 /**
  * Schema for searching tokens
  */
 export const SearchTokensParamsSchema = z.object({
-  query: z.string().optional().describe('Search query for token ticker'),
-  deployer: z.string().optional().describe('Filter by deployer address'),
-  min_holders: z.number().int().nonnegative().optional().describe('Minimum number of holders'),
-  min_percent_minted: z.number().min(0).max(100).optional().describe('Minimum percent minted'),
-  sort_by: z
-    .enum(['deploy_timestamp', 'holders', 'percent_minted'])
+  query: z.string().optional().describe("Search query for token ticker"),
+  deployer: z.string().optional().describe("Filter by deployer address"),
+  min_holders: z
+    .number()
+    .int()
+    .nonnegative()
     .optional()
-    .default('deploy_timestamp')
-    .describe('Sort field'),
-  sort_order: z.enum(['ASC', 'DESC']).optional().default('DESC').describe('Sort order'),
-  page: z.number().int().positive().optional().default(1).describe('Page number'),
-  page_size: z.number().int().positive().max(100).optional().default(20).describe('Items per page'),
+    .describe("Minimum number of holders"),
+  min_percent_minted: z
+    .number()
+    .min(0)
+    .max(100)
+    .optional()
+    .describe("Minimum percent minted"),
+  sort_by: z
+    .enum(["deploy_timestamp", "holders", "percent_minted"])
+    .optional()
+    .default("deploy_timestamp")
+    .describe("Sort field"),
+  sort_order: z
+    .enum(["ASC", "DESC"])
+    .optional()
+    .default("DESC")
+    .describe("Sort order"),
+  page: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .default(1)
+    .describe("Page number"),
+  page_size: z
+    .number()
+    .int()
+    .positive()
+    .max(100)
+    .optional()
+    .default(20)
+    .describe("Items per page"),
 });
 
 /**

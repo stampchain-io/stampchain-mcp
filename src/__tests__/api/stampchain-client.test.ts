@@ -1,22 +1,22 @@
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach } from "vitest";
 /**
  * Tests for StampchainClient API client
  */
 
-import axios from 'axios';
-import { StampchainClient } from '../../api/stampchain-client.js';
+import axios from "axios";
+import { StampchainClient } from "../../api/stampchain-client.js";
 import {
   createMockAxiosResponse,
   createMockStamp,
   createMockCollection,
   createMockToken,
-} from '../utils/test-helpers.js';
+} from "../utils/test-helpers.js";
 
 // Get the mocked axios instance
-vi.mock('axios');
-vi.mock('axios-retry');
+vi.mock("axios");
+vi.mock("axios-retry");
 
-describe('StampchainClient', () => {
+describe("StampchainClient", () => {
   let client: StampchainClient;
   let mockAxiosInstance: {
     get: ReturnType<typeof vi.fn>;
@@ -49,7 +49,7 @@ describe('StampchainClient', () => {
       },
       defaults: {
         headers: {},
-        baseURL: 'https://test.stampchain.io/api',
+        baseURL: "https://test.stampchain.io/api",
         timeout: 5000,
       },
     };
@@ -58,7 +58,7 @@ describe('StampchainClient', () => {
     vi.mocked(axios.create).mockReturnValue(mockAxiosInstance as never);
 
     client = new StampchainClient({
-      baseURL: 'https://test.stampchain.io/api',
+      baseURL: "https://test.stampchain.io/api",
       timeout: 5000,
       retries: 1,
       retryDelay: 100,
@@ -68,51 +68,51 @@ describe('StampchainClient', () => {
     vi.clearAllMocks();
   });
 
-  describe('constructor', () => {
-    it('should create client with default configuration', () => {
+  describe("constructor", () => {
+    it("should create client with default configuration", () => {
       const defaultClient = new StampchainClient();
       expect(defaultClient).toBeInstanceOf(StampchainClient);
-      expect(defaultClient.getApiVersion()).toBe('2.3');
+      expect(defaultClient.getApiVersion()).toBe("2.3");
     });
 
-    it('should create client with custom configuration', () => {
+    it("should create client with custom configuration", () => {
       const customClient = new StampchainClient({
-        baseURL: 'https://custom.api.com',
+        baseURL: "https://custom.api.com",
         timeout: 10000,
         retries: 5,
         retryDelay: 500,
-        apiVersion: '2.2',
+        apiVersion: "2.2",
       });
       expect(customClient).toBeInstanceOf(StampchainClient);
-      expect(customClient.getApiVersion()).toBe('2.2');
+      expect(customClient.getApiVersion()).toBe("2.2");
     });
   });
 
-  describe('getStamp', () => {
-    it('should fetch stamp data successfully', async () => {
+  describe("getStamp", () => {
+    it("should fetch stamp data successfully", async () => {
       const mockStamp = createMockStamp();
       mockAxiosInstance.get.mockResolvedValueOnce(
         createMockAxiosResponse({
           data: { stamp: mockStamp },
-        })
+        }),
       );
 
       const result = await client.getStamp(12345);
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps/12345');
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith("/stamps/12345");
       expect(result).toEqual(mockStamp);
     });
 
-    it('should handle API errors gracefully', async () => {
-      mockAxiosInstance.get.mockRejectedValueOnce(new Error('Network error'));
+    it("should handle API errors gracefully", async () => {
+      mockAxiosInstance.get.mockRejectedValueOnce(new Error("Network error"));
 
-      await expect(client.getStamp(12345)).rejects.toThrow('Network error');
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps/12345');
+      await expect(client.getStamp(12345)).rejects.toThrow("Network error");
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith("/stamps/12345");
     });
 
-    it('should handle 404 errors for non-existent stamps', async () => {
+    it("should handle 404 errors for non-existent stamps", async () => {
       mockAxiosInstance.get.mockRejectedValueOnce({
-        response: { status: 404, data: { error: 'Stamp not found' } },
+        response: { status: 404, data: { error: "Stamp not found" } },
       });
 
       await expect(client.getStamp(99999)).rejects.toMatchObject({
@@ -121,104 +121,116 @@ describe('StampchainClient', () => {
     });
   });
 
-  describe('searchStamps', () => {
-    it('should search stamps with default parameters', async () => {
+  describe("searchStamps", () => {
+    it("should search stamps with default parameters", async () => {
       const mockStamps = [createMockStamp(), createMockStamp({ stamp: 12346 })];
       mockAxiosInstance.get.mockResolvedValueOnce(
         createMockAxiosResponse({
           data: mockStamps,
-        })
+        }),
       );
 
       const result = await client.searchStamps();
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps', {
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith("/stamps", {
         params: {},
       });
       expect(result).toEqual(mockStamps);
     });
 
-    it('should search stamps with custom filters', async () => {
+    it("should search stamps with custom filters", async () => {
       const mockStamps = [createMockStamp()];
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: mockStamps }));
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse({ data: mockStamps }),
+      );
 
       const params = {
-        creator: 'bc1qtest123456789012345678901234567890',
-        collection_id: 'test-collection',
+        creator: "bc1qtest123456789012345678901234567890",
+        collection_id: "test-collection",
         limit: 20,
-        sort_order: 'ASC' as const,
+        sort_order: "ASC" as const,
       };
 
       const result = await client.searchStamps(params);
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps', { params });
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith("/stamps", { params });
       expect(result).toEqual(mockStamps);
     });
 
-    it('should handle empty search results', async () => {
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: [] }));
+    it("should handle empty search results", async () => {
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse({ data: [] }),
+      );
 
-      const result = await client.searchStamps({ creator: 'nonexistent' });
+      const result = await client.searchStamps({ creator: "nonexistent" });
 
       expect(result).toEqual([]);
     });
   });
 
-  describe('getRecentStamps', () => {
-    it('should fetch recent stamps with default limit', async () => {
+  describe("getRecentStamps", () => {
+    it("should fetch recent stamps with default limit", async () => {
       const mockStamps = [createMockStamp(), createMockStamp({ stamp: 12346 })];
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: mockStamps }));
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse({ data: mockStamps }),
+      );
 
       const result = await client.getRecentStamps();
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps', {
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith("/stamps", {
         params: { limit: 20 },
       });
       expect(result).toEqual(mockStamps);
     });
 
-    it('should fetch recent stamps with custom limit', async () => {
+    it("should fetch recent stamps with custom limit", async () => {
       const mockStamps = Array.from({ length: 25 }, (_, i) =>
-        createMockStamp({ stamp: 12345 + i })
+        createMockStamp({ stamp: 12345 + i }),
       );
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: mockStamps }));
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse({ data: mockStamps }),
+      );
 
       const result = await client.getRecentStamps(25);
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps', {
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith("/stamps", {
         params: { limit: 25 },
       });
       expect(result).toEqual(mockStamps);
     });
   });
 
-  describe('getCollection', () => {
-    it('should fetch collection data successfully', async () => {
+  describe("getCollection", () => {
+    it("should fetch collection data successfully", async () => {
       const mockCollection = createMockCollection();
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockCollection));
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse(mockCollection),
+      );
 
-      const result = await client.getCollection('test-collection');
+      const result = await client.getCollection("test-collection");
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/collections/test-collection');
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith(
+        "/collections/test-collection",
+      );
       expect(result).toEqual(mockCollection);
     });
 
-    it('should handle non-existent collections', async () => {
+    it("should handle non-existent collections", async () => {
       mockAxiosInstance.get.mockRejectedValueOnce({
-        response: { status: 404, data: { error: 'Collection not found' } },
+        response: { status: 404, data: { error: "Collection not found" } },
       });
 
-      await expect(client.getCollection('nonexistent')).rejects.toMatchObject({
+      await expect(client.getCollection("nonexistent")).rejects.toMatchObject({
         response: { status: 404 },
       });
     });
   });
 
-  describe('searchCollections', () => {
-    it('should search collections with default parameters', async () => {
+  describe("searchCollections", () => {
+    it("should search collections with default parameters", async () => {
       const mockCollections = [
         createMockCollection(),
-        createMockCollection({ collection_id: 'test-2' }),
+        createMockCollection({ collection_id: "test-2" }),
       ];
       const mockResponse = {
         data: mockCollections,
@@ -228,17 +240,19 @@ describe('StampchainClient', () => {
         totalPages: 1,
         total: 2,
       };
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockResponse));
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse(mockResponse),
+      );
 
       const result = await client.searchCollections();
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/collections', {
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith("/collections", {
         params: {},
       });
       expect(result).toEqual(mockCollections);
     });
 
-    it('should search collections with custom filters', async () => {
+    it("should search collections with custom filters", async () => {
       const mockCollections = [createMockCollection()];
       const mockResponse = {
         data: mockCollections,
@@ -248,46 +262,57 @@ describe('StampchainClient', () => {
         totalPages: 1,
         total: 1,
       };
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockResponse));
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse(mockResponse),
+      );
 
       const params = {
-        creator: 'bc1qtest123456789012345678901234567890',
-        query: 'Test',
+        creator: "bc1qtest123456789012345678901234567890",
+        query: "Test",
         page_size: 5,
       };
 
       const result = await client.searchCollections(params);
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/collections', { params });
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith("/collections", {
+        params,
+      });
       expect(result).toEqual(mockCollections);
     });
   });
 
-  describe('getToken', () => {
-    it('should fetch token info successfully', async () => {
+  describe("getToken", () => {
+    it("should fetch token info successfully", async () => {
       const mockToken = createMockToken();
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockToken));
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse(mockToken),
+      );
 
-      const result = await client.getToken('TEST');
+      const result = await client.getToken("TEST");
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/src20/TEST');
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith("/src20/TEST");
       expect(result).toEqual(mockToken);
     });
 
-    it('should handle case-insensitive token tickers', async () => {
-      const mockToken = createMockToken({ tick: 'TEST' });
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockToken));
+    it("should handle case-insensitive token tickers", async () => {
+      const mockToken = createMockToken({ tick: "TEST" });
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse(mockToken),
+      );
 
-      const result = await client.getToken('test');
+      const result = await client.getToken("test");
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/src20/test');
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith("/src20/test");
       expect(result).toEqual(mockToken);
     });
   });
 
-  describe('searchTokens', () => {
-    it('should search tokens with default parameters', async () => {
-      const mockTokens = [createMockToken(), createMockToken({ tick: 'OTHER' })];
+  describe("searchTokens", () => {
+    it("should search tokens with default parameters", async () => {
+      const mockTokens = [
+        createMockToken(),
+        createMockToken({ tick: "OTHER" }),
+      ];
       const mockResponse = {
         data: mockTokens,
         last_block: 844755,
@@ -296,17 +321,19 @@ describe('StampchainClient', () => {
         totalPages: 1,
         total: 2,
       };
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockResponse));
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse(mockResponse),
+      );
 
       const result = await client.searchTokens();
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/src20', {
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith("/src20", {
         params: {},
       });
       expect(result).toEqual(mockTokens);
     });
 
-    it('should search tokens with filters', async () => {
+    it("should search tokens with filters", async () => {
       const mockTokens = [createMockToken()];
       const mockResponse = {
         data: mockTokens,
@@ -316,35 +343,39 @@ describe('StampchainClient', () => {
         totalPages: 1,
         total: 1,
       };
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockResponse));
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse(mockResponse),
+      );
 
       const params = {
-        deployer: 'bc1qtest123456789012345678901234567890',
+        deployer: "bc1qtest123456789012345678901234567890",
         page_size: 20,
       };
 
       const result = await client.searchTokens(params);
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/src20', { params });
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith("/src20", { params });
       expect(result).toEqual(mockTokens);
     });
   });
 
-  describe('error handling', () => {
-    it('should handle network timeouts', async () => {
-      const timeoutError = new Error('timeout of 5000ms exceeded');
-      timeoutError.name = 'AxiosError';
+  describe("error handling", () => {
+    it("should handle network timeouts", async () => {
+      const timeoutError = new Error("timeout of 5000ms exceeded");
+      timeoutError.name = "AxiosError";
       mockAxiosInstance.get.mockRejectedValueOnce(timeoutError);
 
-      await expect(client.getStamp(12345)).rejects.toThrow('timeout of 5000ms exceeded');
+      await expect(client.getStamp(12345)).rejects.toThrow(
+        "timeout of 5000ms exceeded",
+      );
     });
 
-    it('should handle server errors', async () => {
+    it("should handle server errors", async () => {
       mockAxiosInstance.get.mockRejectedValueOnce({
         response: {
           status: 500,
-          statusText: 'Internal Server Error',
-          data: { error: 'Database connection failed' },
+          statusText: "Internal Server Error",
+          data: { error: "Database connection failed" },
         },
       });
 
@@ -353,12 +384,12 @@ describe('StampchainClient', () => {
       });
     });
 
-    it('should handle rate limiting', async () => {
+    it("should handle rate limiting", async () => {
       mockAxiosInstance.get.mockRejectedValueOnce({
         response: {
           status: 429,
-          statusText: 'Too Many Requests',
-          data: { error: 'Rate limit exceeded' },
+          statusText: "Too Many Requests",
+          data: { error: "Rate limit exceeded" },
         },
       });
 
@@ -368,51 +399,57 @@ describe('StampchainClient', () => {
     });
   });
 
-  describe('API version management', () => {
-    it('should get current API version', () => {
-      expect(client.getApiVersion()).toBe('2.3');
+  describe("API version management", () => {
+    it("should get current API version", () => {
+      expect(client.getApiVersion()).toBe("2.3");
     });
 
-    it('should set API version', () => {
-      client.setApiVersion('2.2');
-      expect(client.getApiVersion()).toBe('2.2');
+    it("should set API version", () => {
+      client.setApiVersion("2.2");
+      expect(client.getApiVersion()).toBe("2.2");
     });
 
-    it('should get available versions', async () => {
+    it("should get available versions", async () => {
       const mockVersions = {
-        current: '2.3',
-        requestedVersion: '2.3',
+        current: "2.3",
+        requestedVersion: "2.3",
         versions: [
-          { version: '2.3', status: 'current', releaseDate: '2025-01-15' },
-          { version: '2.2', status: 'supported', releaseDate: '2024-06-01' },
+          { version: "2.3", status: "current", releaseDate: "2025-01-15" },
+          { version: "2.2", status: "supported", releaseDate: "2024-06-01" },
         ],
       };
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockVersions));
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse(mockVersions),
+      );
 
       const result = await client.getAvailableVersions();
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/versions');
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith("/versions");
       expect(result).toEqual(mockVersions);
     });
 
-    it('should test version compatibility', async () => {
+    it("should test version compatibility", async () => {
       // Mock axios.create for the temporary client in testVersionCompatibility
       const tempMockInstance = {
-        get: vi.fn().mockResolvedValueOnce(createMockAxiosResponse({ status: 'OK' })),
+        get: vi
+          .fn()
+          .mockResolvedValueOnce(createMockAxiosResponse({ status: "OK" })),
       };
       vi.mocked(axios.create).mockReturnValueOnce(tempMockInstance as never);
 
-      const result = await client.testVersionCompatibility('2.2');
+      const result = await client.testVersionCompatibility("2.2");
       expect(result).toBe(true);
     });
 
-    it('should handle version compatibility failure', async () => {
-      mockAxiosInstance.get.mockRejectedValueOnce(new Error('Version not supported'));
+    it("should handle version compatibility failure", async () => {
+      mockAxiosInstance.get.mockRejectedValueOnce(
+        new Error("Version not supported"),
+      );
 
-      const result = await client.testVersionCompatibility('2.1');
+      const result = await client.testVersionCompatibility("2.1");
       expect(result).toBe(false);
     });
 
-    it('should get feature availability', () => {
+    it("should get feature availability", () => {
       const features = client.getFeatureAvailability();
       expect(features).toEqual({
         marketData: true,
@@ -423,8 +460,8 @@ describe('StampchainClient', () => {
       });
     });
 
-    it('should get feature availability for older version', () => {
-      client.setApiVersion('2.2');
+    it("should get feature availability for older version", () => {
+      client.setApiVersion("2.2");
       const features = client.getFeatureAvailability();
       expect(features).toEqual({
         marketData: false,
@@ -436,19 +473,19 @@ describe('StampchainClient', () => {
     });
   });
 
-  describe('recent sales (v2.3)', () => {
-    it('should get recent sales data', async () => {
+  describe("recent sales (v2.3)", () => {
+    it("should get recent sales data", async () => {
       const mockSalesData = {
         data: [
           {
-            tx_hash: 'abcd1234',
+            tx_hash: "abcd1234",
             block_index: 844755,
             stamp_id: 12345,
             price_btc: 0.001,
             price_usd: 50.0,
             timestamp: 1704067200,
-            buyer_address: 'bc1qtest123',
-            time_ago: '2h ago',
+            buyer_address: "bc1qtest123",
+            time_ago: "2h ago",
           },
         ],
         metadata: {
@@ -458,19 +495,29 @@ describe('StampchainClient', () => {
         },
         last_block: 844755,
       };
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockSalesData));
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse(mockSalesData),
+      );
 
-      const result = await client.getRecentSales({ dayRange: 30, fullDetails: true });
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps/recentSales', {
-        params: { dayRange: 30, fullDetails: true },
+      const result = await client.getRecentSales({
+        dayRange: 30,
+        fullDetails: true,
       });
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith(
+        "/stamps/recentSales",
+        {
+          params: { dayRange: 30, fullDetails: true },
+        },
+      );
       expect(result).toEqual(mockSalesData);
     });
 
-    it('should handle recent sales with fallback for older API versions', async () => {
-      client.setApiVersion('2.2');
+    it("should handle recent sales with fallback for older API versions", async () => {
+      client.setApiVersion("2.2");
       const mockStamps = [createMockStamp()];
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: mockStamps }));
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse({ data: mockStamps }),
+      );
 
       const result = await client.getRecentSales({ dayRange: 7 });
       expect(result.data).toHaveLength(1);
@@ -478,15 +525,15 @@ describe('StampchainClient', () => {
     });
   });
 
-  describe('market data (v2.3)', () => {
-    it('should get market data', async () => {
+  describe("market data (v2.3)", () => {
+    it("should get market data", async () => {
       const mockMarketData = {
         data: [
           {
             floorPrice: 0.001,
             floorPriceUSD: 50.0,
             marketCapUSD: 1000000,
-            activityLevel: 'HOT',
+            activityLevel: "HOT",
             lastActivityTime: 1704067200,
             volume24h: 0.5,
           },
@@ -496,34 +543,38 @@ describe('StampchainClient', () => {
         limit: 20,
         total: 1,
       };
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockMarketData));
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse(mockMarketData),
+      );
 
-      const result = await client.getMarketData({ activity_level: 'HOT' });
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps/marketData', {
-        params: { activity_level: 'HOT' },
+      const result = await client.getMarketData({ activity_level: "HOT" });
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith("/stamps/marketData", {
+        params: { activity_level: "HOT" },
       });
       expect(result).toEqual(mockMarketData);
     });
 
-    it('should get stamp market data', async () => {
+    it("should get stamp market data", async () => {
       const mockStampMarketData = {
         floorPrice: 0.001,
         floorPriceUSD: 50.0,
         marketCapUSD: 100000,
-        activityLevel: 'WARM',
+        activityLevel: "WARM",
         lastActivityTime: 1704067200,
         volume24h: 0.1,
-        lastSaleTxHash: 'abcd1234',
-        lastSaleBuyerAddress: 'bc1qtest123',
+        lastSaleTxHash: "abcd1234",
+        lastSaleBuyerAddress: "bc1qtest123",
       };
       mockAxiosInstance.get.mockResolvedValueOnce(
         createMockAxiosResponse({
           data: mockStampMarketData,
-        })
+        }),
       );
 
       const result = await client.getStampMarketData(12345);
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps/12345/marketData');
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith(
+        "/stamps/12345/marketData",
+      );
       expect(result).toEqual(mockStampMarketData);
     });
   });

@@ -3,7 +3,7 @@
  * These schemas provide runtime validation and type inference for collections
  */
 
-import { z } from 'zod';
+import { z } from "zod";
 
 /**
  * Schema for social links
@@ -46,8 +46,8 @@ export const CollectionListResponseSchema = z.object({
 export const CollectionQueryParamsSchema = z.object({
   query: z.string().optional(),
   creator: z.string().optional(),
-  sort_by: z.enum(['created_at', 'stamp_count', 'name']).optional(),
-  sort_order: z.enum(['ASC', 'DESC']).optional(),
+  sort_by: z.enum(["created_at", "stamp_count", "name"]).optional(),
+  sort_order: z.enum(["ASC", "DESC"]).optional(),
   page: z.number().int().positive().optional(),
   page_size: z.number().int().positive().max(100).optional(),
 });
@@ -56,19 +56,19 @@ export const CollectionQueryParamsSchema = z.object({
  * Schema for MCP tool parameters when getting a collection
  */
 export const GetCollectionParamsSchema = z.object({
-  collection_id: z.string().describe('The ID of the collection to retrieve'),
+  collection_id: z.string().describe("The ID of the collection to retrieve"),
   include_stamps: z
     .boolean()
     .optional()
     .default(false)
-    .describe('Whether to include stamps in the collection'),
+    .describe("Whether to include stamps in the collection"),
   stamps_page: z
     .number()
     .int()
     .positive()
     .optional()
     .default(1)
-    .describe('Page number for stamps if included'),
+    .describe("Page number for stamps if included"),
   stamps_limit: z
     .number()
     .int()
@@ -76,23 +76,43 @@ export const GetCollectionParamsSchema = z.object({
     .max(100)
     .optional()
     .default(20)
-    .describe('Number of stamps per page'),
+    .describe("Number of stamps per page"),
 });
 
 /**
  * Schema for searching collections
  */
 export const SearchCollectionsParamsSchema = z.object({
-  query: z.string().optional().describe('Search query for collection name or description'),
-  creator: z.string().optional().describe('Filter by creator address'),
-  sort_by: z
-    .enum(['created_at', 'stamp_count', 'name'])
+  query: z
+    .string()
     .optional()
-    .default('created_at')
-    .describe('Sort field'),
-  sort_order: z.enum(['ASC', 'DESC']).optional().default('DESC').describe('Sort order'),
-  page: z.number().int().positive().optional().default(1).describe('Page number'),
-  page_size: z.number().int().positive().max(100).optional().default(20).describe('Items per page'),
+    .describe("Search query for collection name or description"),
+  creator: z.string().optional().describe("Filter by creator address"),
+  sort_by: z
+    .enum(["created_at", "stamp_count", "name"])
+    .optional()
+    .default("created_at")
+    .describe("Sort field"),
+  sort_order: z
+    .enum(["ASC", "DESC"])
+    .optional()
+    .default("DESC")
+    .describe("Sort order"),
+  page: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .default(1)
+    .describe("Page number"),
+  page_size: z
+    .number()
+    .int()
+    .positive()
+    .max(100)
+    .optional()
+    .default(20)
+    .describe("Items per page"),
 });
 
 /**
@@ -100,10 +120,14 @@ export const SearchCollectionsParamsSchema = z.object({
  */
 export type SocialLinks = z.infer<typeof SocialLinksSchema>;
 export type Collection = z.infer<typeof CollectionSchema>;
-export type CollectionListResponse = z.infer<typeof CollectionListResponseSchema>;
+export type CollectionListResponse = z.infer<
+  typeof CollectionListResponseSchema
+>;
 export type CollectionQueryParams = z.infer<typeof CollectionQueryParamsSchema>;
 export type GetCollectionParams = z.infer<typeof GetCollectionParamsSchema>;
-export type SearchCollectionsParams = z.infer<typeof SearchCollectionsParamsSchema>;
+export type SearchCollectionsParams = z.infer<
+  typeof SearchCollectionsParamsSchema
+>;
 
 /**
  * Type guards
@@ -112,6 +136,8 @@ export function isCollection(data: unknown): data is Collection {
   return CollectionSchema.safeParse(data).success;
 }
 
-export function isCollectionListResponse(data: unknown): data is CollectionListResponse {
+export function isCollectionListResponse(
+  data: unknown,
+): data is CollectionListResponse {
   return CollectionListResponseSchema.safeParse(data).success;
 }

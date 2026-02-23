@@ -2,8 +2,8 @@
  * Test runner script for development and CI
  */
 
-import { spawn } from 'child_process';
-import { resolve } from 'path';
+import { spawn } from "child_process";
+import { resolve } from "path";
 
 interface TestRunOptions {
   watch?: boolean;
@@ -23,48 +23,48 @@ function runTests(options: TestRunOptions = {}): Promise<number> {
 
     // Add options
     if (options.watch) {
-      vitestArgs.push('--watch');
+      vitestArgs.push("--watch");
     } else {
-      vitestArgs.push('run');
+      vitestArgs.push("run");
     }
 
     if (options.coverage) {
-      vitestArgs.push('--coverage');
+      vitestArgs.push("--coverage");
     }
 
     if (options.verbose) {
-      vitestArgs.push('--verbose');
+      vitestArgs.push("--verbose");
     }
 
     if (options.testPattern) {
-      vitestArgs.push('--testNamePattern', options.testPattern);
+      vitestArgs.push("--testNamePattern", options.testPattern);
     }
 
     if (options.maxWorkers) {
-      vitestArgs.push('--threads', options.maxWorkers.toString());
+      vitestArgs.push("--threads", options.maxWorkers.toString());
     }
 
     if (options.ui) {
-      vitestArgs.push('--ui');
+      vitestArgs.push("--ui");
     }
 
     // Force colors in CI
     if (process.env.CI) {
-      vitestArgs.push('--reporter=verbose');
+      vitestArgs.push("--reporter=verbose");
     }
 
-    console.log('Running tests with Vitest...');
-    console.log('Command: npx vitest', vitestArgs.join(' '));
+    console.log("Running tests with Vitest...");
+    console.log("Command: npx vitest", vitestArgs.join(" "));
 
-    const vitest = spawn('npx', ['vitest', ...vitestArgs], {
-      stdio: 'inherit',
+    const vitest = spawn("npx", ["vitest", ...vitestArgs], {
+      stdio: "inherit",
       shell: true,
       cwd: process.cwd(),
     });
 
-    vitest.on('close', (code) => {
+    vitest.on("close", (code) => {
       if (code === 0) {
-        console.log('✅ All tests passed!');
+        console.log("✅ All tests passed!");
         resolve(0);
       } else {
         console.log(`❌ Tests failed with exit code ${code}`);
@@ -72,8 +72,8 @@ function runTests(options: TestRunOptions = {}): Promise<number> {
       }
     });
 
-    vitest.on('error', (error) => {
-      console.error('❌ Failed to start Vitest:', error);
+    vitest.on("error", (error) => {
+      console.error("❌ Failed to start Vitest:", error);
       reject(error);
     });
   });
@@ -90,37 +90,37 @@ function parseArgs(): TestRunOptions {
     const arg = args[i];
 
     switch (arg) {
-      case '--watch':
-      case '-w':
+      case "--watch":
+      case "-w":
         options.watch = true;
         break;
 
-      case '--coverage':
-      case '-c':
+      case "--coverage":
+      case "-c":
         options.coverage = true;
         break;
 
-      case '--verbose':
-      case '-v':
+      case "--verbose":
+      case "-v":
         options.verbose = true;
         break;
 
-      case '--pattern':
-      case '-p':
+      case "--pattern":
+      case "-p":
         options.testPattern = args[++i];
         break;
 
-      case '--max-workers':
-      case '--threads':
+      case "--max-workers":
+      case "--threads":
         options.maxWorkers = parseInt(args[++i], 10);
         break;
 
-      case '--ui':
+      case "--ui":
         options.ui = true;
         break;
 
-      case '--help':
-      case '-h':
+      case "--help":
+      case "-h":
         console.log(`
 Test Runner for Stampchain MCP Server
 
@@ -159,7 +159,7 @@ async function main() {
     const exitCode = await runTests(options);
     process.exit(exitCode);
   } catch (error) {
-    console.error('❌ Test runner failed:', error);
+    console.error("❌ Test runner failed:", error);
     process.exit(1);
   }
 }

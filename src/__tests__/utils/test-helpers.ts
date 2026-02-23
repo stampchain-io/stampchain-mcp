@@ -2,22 +2,22 @@
  * Test utility functions and helpers
  */
 
-import { vi, expect } from 'vitest';
-import { StampchainClient } from '../../api/stampchain-client.js';
-import { createLogger } from '../../utils/index.js';
+import { vi, expect } from "vitest";
+import { StampchainClient } from "../../api/stampchain-client.js";
+import { createLogger } from "../../utils/index.js";
 import type {
   Stamp,
   StampListResponse,
   CollectionResponse,
   TokenResponse,
-} from '../../api/types.js';
-import type { ServerConfig } from '../../config/index.js';
+} from "../../api/types.js";
+import type { ServerConfig } from "../../config/index.js";
 
 /**
  * Create a mock logger for testing
  */
 export function createMockLogger() {
-  return createLogger('test', { level: 'error' });
+  return createLogger("test", { level: "error" });
 }
 
 /**
@@ -53,15 +53,15 @@ export function createMockApiClient() {
  */
 export function createTestConfig(): ServerConfig {
   return {
-    name: 'stampchain-mcp-test',
-    version: '0.1.0-test',
+    name: "stampchain-mcp-test",
+    version: "0.1.0-test",
     logging: {
-      level: 'error',
+      level: "error",
       enableTimestamps: false,
       enableColors: false,
     },
     api: {
-      baseUrl: 'https://test.stampchain.io/api',
+      baseUrl: "https://test.stampchain.io/api",
       timeout: 5000,
       retries: 1,
       retryDelay: 100,
@@ -89,30 +89,30 @@ export function createMockStamp(overrides: Partial<Stamp> = {}): Stamp {
   return {
     stamp: 12345,
     block_index: 800000,
-    cpid: 'A123456789012345678901234567890123456789',
-    creator: 'bc1qtest123456789012345678901234567890',
-    creator_name: 'Mike in Space',
+    cpid: "A123456789012345678901234567890123456789",
+    creator: "bc1qtest123456789012345678901234567890",
+    creator_name: "Mike in Space",
     divisible: 0,
     keyburn: null,
     locked: 1,
-    stamp_url: 'https://stampchain.io/stamps/test.png',
-    stamp_mimetype: 'image/png',
+    stamp_url: "https://stampchain.io/stamps/test.png",
+    stamp_mimetype: "image/png",
     supply: 1,
-    block_time: '2024-01-01T00:00:00.000Z',
-    tx_hash: 'eb3da8146e626b5783f4359fb1510729f4aad923dfac45b6f1f3a2063907147c',
+    block_time: "2024-01-01T00:00:00.000Z",
+    tx_hash: "eb3da8146e626b5783f4359fb1510729f4aad923dfac45b6f1f3a2063907147c",
     tx_index: 1,
-    ident: 'STAMP' as const,
-    stamp_hash: 'GNGxz7X4LYQoG61sLdvE',
-    file_hash: 'b60ab2708daec7685f3d412a5e05191a',
+    ident: "STAMP" as const,
+    stamp_hash: "GNGxz7X4LYQoG61sLdvE",
+    file_hash: "b60ab2708daec7685f3d412a5e05191a",
     stamp_base64:
-      'iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO9TXL0Y4OHwAAAABJRU5ErkJggg==',
+      "iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO9TXL0Y4OHwAAAABJRU5ErkJggg==",
     // Legacy fields (required for v2.3 compatibility)
     floorPrice: null,
     floorPriceUSD: null,
     marketCapUSD: null,
     // v2.3 fields (optional)
     marketData: {
-      cpid: 'A123456789012345678901234567890123456789',
+      cpid: "A123456789012345678901234567890123456789",
       floorPriceBTC: null,
       recentSalePriceBTC: null,
       openDispensersCount: 0,
@@ -126,11 +126,11 @@ export function createMockStamp(overrides: Partial<Stamp> = {}): Stamp {
       volume7dBTC: 0,
       volume30dBTC: 0,
       totalVolumeBTC: 0,
-      priceSource: 'counterparty',
+      priceSource: "counterparty",
       volumeSources: { counterparty: 1 },
       dataQualityScore: 5,
       confidenceLevel: 3,
-      lastUpdated: '2025-01-08T12:00:00.000Z',
+      lastUpdated: "2025-01-08T12:00:00.000Z",
       lastPriceUpdate: null,
       updateFrequencyMinutes: 30,
       lastSaleTxHash: null,
@@ -139,7 +139,7 @@ export function createMockStamp(overrides: Partial<Stamp> = {}): Stamp {
       lastSaleBtcAmount: null,
       lastSaleDispenserTxHash: null,
       lastSaleBlockIndex: null,
-      activityLevel: 'COLD' as const,
+      activityLevel: "COLD" as const,
       lastActivityTime: null,
       floorPriceUSD: null,
       recentSalePriceUSD: null,
@@ -147,7 +147,7 @@ export function createMockStamp(overrides: Partial<Stamp> = {}): Stamp {
       volume7dUSD: null,
       volume30dUSD: null,
     },
-    cacheStatus: 'fresh' as const,
+    cacheStatus: "fresh" as const,
     dispenserInfo: {
       openCount: 0,
       closedCount: 0,
@@ -160,14 +160,16 @@ export function createMockStamp(overrides: Partial<Stamp> = {}): Stamp {
 /**
  * Creates a mock stamp list response for testing
  */
-export function createMockStampListResponse(stamps: Stamp[] = []): StampListResponse {
+export function createMockStampListResponse(
+  stamps: Stamp[] = [],
+): StampListResponse {
   return {
     data: stamps.length > 0 ? stamps : [createMockStamp()],
     last_block: 800000,
     metadata: {
       btcPrice: 50000,
-      cacheStatus: 'fresh' as const,
-      source: 'coingecko',
+      cacheStatus: "fresh" as const,
+      source: "coingecko",
     },
     page: 1,
     limit: 20,
@@ -181,15 +183,15 @@ export function createMockStampListResponse(stamps: Stamp[] = []): StampListResp
  */
 export function createMockRecentSale(overrides: Partial<any> = {}): any {
   return {
-    tx_hash: '1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
+    tx_hash: "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
     block_index: 844755,
     stamp_id: 12345,
     price_btc: 0.001,
     price_usd: 50.0,
     timestamp: 1704067200,
-    buyer_address: 'bc1qbuyer123456789012345678901234567890',
+    buyer_address: "bc1qbuyer123456789012345678901234567890",
     dispenser_address: null,
-    time_ago: '2h ago',
+    time_ago: "2h ago",
     btc_amount_satoshis: 100000,
     dispenser_tx_hash: null,
     btcPriceUSD: 50000,
@@ -200,7 +202,9 @@ export function createMockRecentSale(overrides: Partial<any> = {}): any {
 /**
  * Create mock recent sales response for testing (v2.3)
  */
-export function createMockRecentSalesResponse(overrides: Partial<any> = {}): any {
+export function createMockRecentSalesResponse(
+  overrides: Partial<any> = {},
+): any {
   return {
     data: [createMockRecentSale()],
     metadata: {
@@ -221,10 +225,11 @@ export function createMockStampMarketData(overrides: Partial<any> = {}): any {
     floorPrice: 0.001,
     floorPriceUSD: 50.0,
     marketCapUSD: 1000000,
-    activityLevel: 'HOT' as const,
+    activityLevel: "HOT" as const,
     lastActivityTime: 1704067200,
-    lastSaleTxHash: 'abcd1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
-    lastSaleBuyerAddress: 'bc1qbuyer123456789012345678901234567890',
+    lastSaleTxHash:
+      "abcd1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
+    lastSaleBuyerAddress: "bc1qbuyer123456789012345678901234567890",
     lastSaleDispenserAddress: null,
     lastSaleBtcAmount: 0.001,
     lastSaleDispenserTxHash: null,
@@ -240,13 +245,13 @@ export function createMockStampMarketData(overrides: Partial<any> = {}): any {
  * Create mock collection data for testing
  */
 export function createMockCollection(
-  overrides: Partial<CollectionResponse> = {}
+  overrides: Partial<CollectionResponse> = {},
 ): CollectionResponse {
   return {
-    collection_id: 'test-collection',
-    collection_name: 'Test Collection',
-    collection_description: 'A test collection for unit tests',
-    creators: ['bc1qtest123456789012345678901234567890'],
+    collection_id: "test-collection",
+    collection_name: "Test Collection",
+    collection_description: "A test collection for unit tests",
+    creators: ["bc1qtest123456789012345678901234567890"],
     stamp_count: 100,
     total_editions: 100,
     stamps: [1, 2, 3, 4, 5],
@@ -257,20 +262,22 @@ export function createMockCollection(
 /**
  * Create mock SRC-20 token data for testing
  */
-export function createMockToken(overrides: Partial<TokenResponse> = {}): TokenResponse {
+export function createMockToken(
+  overrides: Partial<TokenResponse> = {},
+): TokenResponse {
   return {
-    tx_hash: '1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef',
+    tx_hash: "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
     block_index: 800000,
-    p: 'src-20',
-    op: 'deploy',
-    tick: 'TEST',
-    creator: 'bc1qtest123456789012345678901234567890',
+    p: "src-20",
+    op: "deploy",
+    tick: "TEST",
+    creator: "bc1qtest123456789012345678901234567890",
     amt: 1000,
     deci: 8,
-    lim: '1000',
-    max: '21000000',
-    destination: 'bc1qtest123456789012345678901234567890',
-    block_time: '2024-01-01T00:00:00Z',
+    lim: "1000",
+    max: "21000000",
+    destination: "bc1qtest123456789012345678901234567890",
+    block_time: "2024-01-01T00:00:00Z",
     creator_name: null,
     destination_name: null,
     ...overrides,
@@ -295,7 +302,7 @@ export function createMockAxiosResponse<T>(data: T, status = 200) {
   return {
     data,
     status,
-    statusText: 'OK',
+    statusText: "OK",
     headers: {},
     config: {},
   };
@@ -313,15 +320,15 @@ export function delay(ms: number): Promise<void> {
  */
 export async function expectToThrow(
   fn: () => Promise<unknown> | unknown,
-  expectedMessage?: string | RegExp
+  expectedMessage?: string | RegExp,
 ): Promise<Error> {
   try {
     await fn();
-    throw new Error('Expected function to throw, but it did not');
+    throw new Error("Expected function to throw, but it did not");
   } catch (error) {
     if (error instanceof Error) {
       if (expectedMessage) {
-        if (typeof expectedMessage === 'string') {
+        if (typeof expectedMessage === "string") {
           expect(error.message).toContain(expectedMessage);
         } else {
           expect(error.message).toMatch(expectedMessage);
