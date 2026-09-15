@@ -7,14 +7,11 @@ import {
   GetStampTool,
   SearchStampsTool,
   GetRecentStampsTool,
-  GetRecentSalesTool,
-  GetMarketDataTool,
   GetStampMarketDataTool,
 } from '../../tools/stamps.js';
 import {
   createMockToolContext,
   createMockStamp,
-  createMockRecentSalesResponse,
   createMockStampMarketData,
   expectToThrow,
 } from '../utils/test-helpers.js';
@@ -247,8 +244,39 @@ describe('Stamps Tools', () => {
     });
   });
 
-  // Note: v2.3 tools (GetRecentSalesTool, GetMarketDataTool, GetStampMarketDataTool)
-  // are tested in integration tests but skipped here due to mock API client limitations
+  describe('GetStampMarketDataTool', () => {
+    let tool: GetStampMarketDataTool;
+
+    beforeEach(() => {
+      tool = new GetStampMarketDataTool();
+    });
+
+    it('should have correct metadata', () => {
+      expect(tool.name).toBe('get_stamp_market_data');
+      expect(tool.inputSchema.required).toContain('stamp_id');
+    });
+
+    it('should format the mapped market block', async () => {
+      mockContext.apiClient.getStampMarketData.mockResolvedValueOnce(createMockStampMarketData());
+
+      const result = await tool.execute({ stamp_id: 1 }, mockContext);
+
+      expect(mockContext.apiClient.getStampMarketData).toHaveBeenCalledWith(1);
+      expect(result.content[0].type).toBe('text');
+      const text = (result.content[0] as { text: string }).text;
+      expect(text).toContain('Floor Price: 0.001 BTC');
+      expect(text).toContain('Holders: 3');
+      expect(text).toContain('1 open / 0 closed / 1 total');
+    });
+
+    it('should explain when the indexer has no market data', async () => {
+      mockContext.apiClient.getStampMarketData.mockResolvedValueOnce(null);
+
+      const result = await tool.execute({ stamp_id: 2 }, mockContext);
+
+      expect((result.content[0] as { text: string }).text).toContain('No market data for stamp 2');
+    });
+  });
 
   describe('Tool Integration', () => {
     it('should work together for stamp discovery workflow', async () => {

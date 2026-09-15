@@ -4,40 +4,67 @@
 
 // Market data types for v2.3 (matches actual API response)
 export interface StampMarketData {
-  cpid: string;
+  // Mapped from the `market_data` object the live API attaches to GET /stamps/{id}
+  // (snake_case upstream; camelCase here to keep the tool surface stable).
   floorPriceBTC: number | null;
-  recentSalePriceBTC: number | null;
-  openDispensersCount: number;
-  closedDispensersCount: number;
-  totalDispensersCount: number;
-  holderCount: number;
-  uniqueHolderCount: number;
-  topHolderPercentage: number;
-  holderDistributionScore: number;
-  volume24hBTC: number;
-  volume7dBTC: number;
-  volume30dBTC: number;
-  totalVolumeBTC: number;
-  priceSource: string;
-  volumeSources: Record<string, number>;
-  dataQualityScore: number;
-  confidenceLevel: number;
-  lastUpdated: string; // ISO datetime string
-  lastPriceUpdate: string | null; // ISO datetime string
-  updateFrequencyMinutes: number;
-  lastSaleTxHash: string | null;
-  lastSaleBuyerAddress: string | null;
-  lastSaleDispenserAddress: string | null;
-  lastSaleBtcAmount: number | null;
-  lastSaleDispenserTxHash: string | null;
-  lastSaleBlockIndex: number | null;
-  activityLevel: 'HOT' | 'WARM' | 'COOL' | 'DORMANT' | 'COLD';
-  lastActivityTime: number | null; // Unix timestamp
   floorPriceUSD: number | null;
+  recentSalePriceBTC: number | null;
   recentSalePriceUSD: number | null;
+  volume24hBTC: number;
   volume24hUSD: number | null;
+  volume7dBTC: number;
   volume7dUSD: number | null;
+  volume30dBTC: number;
   volume30dUSD: number | null;
+  totalVolumeBTC: number;
+  totalVolumeUSD: number | null;
+  holderCount: number;
+  dataQualityScore: number;
+  priceSource: string;
+  lastPriceUpdate: string | null;
+  cacheStatus: string;
+  activityLevel: 'HOT' | 'WARM' | 'COOL' | 'DORMANT' | 'COLD' | string;
+  dispensers: { openCount: number; closedCount: number; totalCount: number };
+  lowestPriceDispenser: Record<string, unknown> | null;
+}
+
+/** One row of GET /stamps/search?q= — a lighter record than a full Stamp */
+export interface StampSearchResult {
+  stamp: number;
+  cpid: string;
+  preview: string;
+  mimetype: string;
+  creator: string;
+  tx_hash: string;
+}
+
+/** GET /src20/tick/{tick}/mintData */
+export interface TokenMintData {
+  max_supply: string;
+  total_minted: string;
+  limit: string;
+  total_mints: number;
+  progress: string;
+  decimals: number;
+  holders: number;
+  tx_hash: string;
+  tick: string;
+  stamp_url: string;
+}
+
+/** One row of GET /src20/search?q= */
+export interface TokenSearchResult {
+  tick: string;
+  tx_hash: string;
+  progress: number;
+  total_minted: number;
+  max_supply: number;
+  holders: number;
+  total_mints: number;
+  max: string | null;
+  lim: string | null;
+  amt: string | null;
+  stamp_url: string;
 }
 
 // Dispenser info types for v2.3 (matches actual API response)
@@ -58,41 +85,8 @@ export interface StampListMetadata {
 }
 
 // Enhanced transaction details for recent sales
-export interface EnhancedTransactionDetails {
-  buyer_address: string;
-  dispenser_address: string | null;
-  time_ago: string; // e.g., '2h ago', '5d ago'
-  btc_amount_satoshis: number;
-  dispenser_tx_hash: string | null;
-  btcPriceUSD: number | null;
-}
 
 // Recent sales response types
-export interface RecentSale {
-  tx_hash: string;
-  block_index: number;
-  stamp_id: number;
-  price_btc: number;
-  price_usd: number | null;
-  timestamp: number;
-  // Enhanced fields in v2.3
-  buyer_address?: string;
-  dispenser_address?: string | null;
-  time_ago?: string;
-  btc_amount_satoshis?: number;
-  dispenser_tx_hash?: string | null;
-  btcPriceUSD?: number | null;
-}
-
-export interface RecentSalesResponse {
-  data: RecentSale[];
-  metadata: {
-    dayRange: number;
-    lastUpdated: number;
-    total: number;
-  };
-  last_block: number;
-}
 
 // Stamp related types (updated for v2.3 to match actual API)
 export interface Stamp {
@@ -181,7 +175,12 @@ export interface TokenResponse {
   block_time: string; // date-time string
   creator_name: string | null;
   destination_name: string | null;
-  // Note: Additional fields like deployer, holders, etc. would need separate API calls
+  // Enrichment from GET /src20/tick/{tick}/mintData (present on getToken results)
+  holders?: number;
+  total_minted?: string;
+  percent_minted?: number;
+  total_mints?: number;
+  stamp_url?: string;
 }
 
 export interface TokenListResponse {
@@ -271,22 +270,5 @@ export interface TokenQueryParams {
 }
 
 // v2.3: New query parameters for recent sales
-export interface RecentSalesQueryParams {
-  stamp_id?: number;
-  dayRange?: number; // Default: 30
-  fullDetails?: boolean; // Enable enhanced transaction information
-  page?: number;
-  page_size?: number;
-  sort_order?: 'ASC' | 'DESC';
-}
 
 // v2.3: Market data query parameters
-export interface MarketDataQueryParams {
-  stamp_id?: number;
-  activity_level?: 'HOT' | 'WARM' | 'COOL' | 'DORMANT' | 'COLD';
-  min_floor_price?: number;
-  max_floor_price?: number;
-  include_volume_data?: boolean;
-  page?: number;
-  page_size?: number;
-}
