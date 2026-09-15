@@ -101,9 +101,11 @@ configuration instructions. The server accepts connections via stdio transport.
 ### Bitcoin Stamps
 
 - `get_stamp` - Get detailed information about a specific stamp by ID
-- `search_stamps` - Search stamps with various filters (creator, collection,
-  etc.)
+- `search_stamps` - Text search (creator, CPID / asset name, stamp number, tx
+  hash) via `/stamps/search`; without a query, lists stamps newest-first
 - `get_recent_stamps` - Get the most recently created stamps
+- `get_stamp_market_data` - Dispenser floor price, volumes, holder count,
+  activity level and data quality for one stamp (from `/stamps/{id}`)
 
 ### Stamp Collections
 
@@ -112,8 +114,53 @@ configuration instructions. The server accepts connections via stdio transport.
 
 ### SRC-20 Tokens
 
-- `get_token_info` - Get detailed information about a specific SRC-20 token
-- `search_tokens` - Search SRC-20 tokens with various filters
+- `get_token_info` - Deploy record plus mint status (progress, total minted,
+  mint count, holders) for a tick (`/src20/tick/{tick}/deploy`)
+- `search_tokens` - Tick search with mint progress and holders
+  (`/src20/search`); without a query, the newest deployments
+
+### Dispensers & Holders
+
+- `get_stamp_dispensers` - Counterparty dispensers (the on-chain listings) for a
+  stamp, with the floor among open ones
+- `get_dispensers_by_address` - Everything a seller has listed, open or closed
+- `get_stamp_holders` - Holders with amount and share of supply
+- `get_stamp_activity` - Sends (owner to owner) or dispenses (purchases, with
+  BTC paid) for a stamp
+
+### Wallets
+
+- `get_wallet_stamps` - Stamps an address holds, with value when known
+- `get_src20_balance` - SRC-20 balances of an address, all ticks or one
+- `get_wallet_balance` - BTC + stamps + SRC-20 for an address in one call
+
+### SRC-20 Market & History
+
+- `get_src20_market` - Ranked market table, or one tick's price, cap, volume,
+  holders and change
+- `get_src20_holders` - Holder snapshot at the current block, largest first
+- `get_src20_transactions` - DEPLOY / MINT / TRANSFER history by tick, op or block
+- `get_src20_transaction` - Decode one SRC-20 transaction
+
+### Chain & SRC-101
+
+- `get_health` - Indexer sync state, block height, totals
+- `get_block` - A block by height or hash, or the last N blocks
+- `get_stamps_in_block` - What was stamped in a block, latest by default
+- `get_src101_deploys` - Bitcoin Name Service roots and their pricing
+- `get_src101_wallet` - Names an address holds
+
+### Recursive Stamp Analysis
+
+- `analyze_stamp_code` - Parse a recursive stamp's source for dependencies
+- `get_stamp_dependencies` - Resolve the stamps a recursive stamp references
+- `analyze_stamp_patterns` - Pattern report over a recursive stamp's code
+
+> **Data notes.** Market fields come from the indexer's exchange and dispenser
+> feeds: 24h volume is reliable, 7d / 30d / all-time volume are often `0` at the
+> source (see [stampchain.io#1100](https://github.com/stampchain-io/stampchain.io/issues/1100)),
+> and a `null` floor means no open dispenser. Every tool is read-only; nothing
+> here builds, signs or broadcasts a transaction.
 
 ## Configuration
 

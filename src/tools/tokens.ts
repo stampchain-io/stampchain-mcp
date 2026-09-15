@@ -9,6 +9,7 @@ import type { ToolResponse, ToolContext } from '../interfaces/tool.js';
 import { textResponse, multiResponse, BaseTool } from '../interfaces/tool.js';
 import { ToolExecutionError, ValidationError } from '../utils/errors.js';
 import { StampchainClient } from '../api/stampchain-client.js';
+import type { TokenResponse } from '../api/types.js';
 import {
   GetTokenInfoParamsSchema,
   SearchTokensParamsSchema,
@@ -27,7 +28,7 @@ export class GetTokenInfoTool extends BaseTool<
   public readonly name = 'get_token_info';
 
   public readonly description =
-    'Retrieve detailed information about a specific SRC-20 token by its ticker symbol';
+    'SRC-20 token by tick: the DEPLOY record (max supply, per-mint limit, decimals, creator, block) plus mint status (progress %, total minted, mint count, holders)';
 
   public readonly inputSchema: MCPTool['inputSchema'] = {
     type: 'object',
@@ -73,31 +74,9 @@ export class GetTokenInfoTool extends BaseTool<
       // Validate parameters
       const validatedParams = this.validateParams(params);
 
-      // Search for the specific token
-      const tokenResponse = await this.apiClient.searchTokens({
-        query: validatedParams.tick,
-        page: 1,
-        page_size: 1,
-      });
-
-      if (!tokenResponse || !tokenResponse || tokenResponse.length === 0) {
-        throw new ToolExecutionError(
-          `Token with ticker ${validatedParams.tick} not found`,
-          this.name,
-          { tick: validatedParams.tick }
-        );
-      }
-
-      const token = tokenResponse[0];
-
-      // Verify exact match (case-insensitive)
-      if (token.tick.toLowerCase() !== validatedParams.tick.toLowerCase()) {
-        throw new ToolExecutionError(
-          `Token with ticker ${validatedParams.tick} not found (found ${token.tick} instead)`,
-          this.name,
-          { requestedTick: validatedParams.tick, foundTick: token.tick }
-        );
-      }
+      // Deploy record + mint progress (GET /src20/tick/{tick}/deploy + /mintData)
+      const client = context?.apiClient || this.apiClient;
+      const token: TokenResponse = await client.getToken(validatedParams.tick);
 
       const contents = [];
 
@@ -121,11 +100,23 @@ export class GetTokenInfoTool extends BaseTool<
 
       contents.push({ type: 'text' as const, text: stats.join('\n') });
 
-      // Note about additional data
-      if (validatedParams.include_holders || validatedParams.include_transfers) {
+      if (token.holders !== undefined || token.percent_minted !== undefined) {
         contents.push({
           type: 'text' as const,
-          text: '\nNote: Detailed holder and transfer data requires additional API endpoints that may not be available in the current implementation.',
+          text: [
+            '\nMint Status:',
+            '---',
+            `Progress: ${token.percent_minted ?? 'n/a'}%`,
+            `Total Minted: ${token.total_minted ?? 'n/a'}`,
+            `Mints: ${token.total_mints ?? 'n/a'}`,
+            `Holders: ${token.holders ?? 'n/a'}`,
+          ].join('\n'),
+        });
+      }
+      if (validatedParams.include_transfers) {
+        contents.push({
+          type: 'text' as const,
+          text: '\nNote: transfer history is not part of this tool; use the SRC-20 transaction tools.',
         });
       }
 
@@ -144,6 +135,11 @@ export class GetTokenInfoTool extends BaseTool<
         throw error;
       }
 
+      // Pass through the API error message (e.g. "Token with ticker X not found")
+      if (error instanceof Error) {
+        throw new ToolExecutionError(error.message, this.name, error);
+      }
+
       throw new ToolExecutionError('Failed to retrieve token information', this.name, error);
     }
   }
@@ -158,7 +154,8 @@ export class SearchTokensTool extends BaseTool<
 > {
   public readonly name = 'search_tokens';
 
-  public readonly description = 'Search for SRC-20 tokens with various filtering criteria';
+  public readonly description =
+    'Search SRC-20 tokens by tick substring (returns mint progress and holders per match); without a query, lists the newest deployments. min_holders filters client-side; deployer / min_percent_minted / sort_by are not supported by the live API and are ignored.';
 
   public readonly inputSchema: MCPTool['inputSchema'] = {
     type: 'object',
@@ -273,7 +270,11 @@ export class SearchTokensTool extends BaseTool<
       }
 
       // Create summary
-      const lines = [`Found ${filteredTokens.length} tokens`];
+      const lines = [
+        validatedParams.query
+          ? `Found ${filteredTokens.length} token(s) matching "${validatedParams.query}"`
+          : `${filteredTokens.length} most recent SRC-20 deployments`,
+      ];
       lines.push('---');
 
       // Create table view
@@ -339,7 +340,10 @@ export class SearchTokensTool extends BaseTool<
 
       return multiResponse(
         { type: 'text', text: lines.join('\n') },
-        { type: 'text', text: `\n\nSearch Metadata:\n${JSON.stringify(metadata, null, 2)}` }
+        {
+          type: 'text',
+          text: `\n\nSearch Metadata:\n${JSON.stringify(metadata, null, 2)}`,
+        }
       );
     } catch (error) {
       context?.logger?.error('Error executing search_tokens tool', { error });

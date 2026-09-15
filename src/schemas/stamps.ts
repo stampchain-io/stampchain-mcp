@@ -10,40 +10,31 @@ import { BitcoinAddressSchema } from './common.js';
  * Schema for market data object in v2.3 API responses
  */
 export const MarketDataSchema = z.object({
-  cpid: z.string(),
+  // Mirrors the `market_data` block on GET /stamps/{id} (camelCase; see mapMarketData)
   floorPriceBTC: z.number().nullable(),
-  recentSalePriceBTC: z.number().nullable(),
-  openDispensersCount: z.number(),
-  closedDispensersCount: z.number(),
-  totalDispensersCount: z.number(),
-  holderCount: z.number(),
-  uniqueHolderCount: z.number(),
-  topHolderPercentage: z.number(),
-  holderDistributionScore: z.number(),
-  volume24hBTC: z.number(),
-  volume7dBTC: z.number(),
-  volume30dBTC: z.number(),
-  totalVolumeBTC: z.number(),
-  priceSource: z.string(),
-  volumeSources: z.record(z.number()),
-  dataQualityScore: z.number(),
-  confidenceLevel: z.number(),
-  lastUpdated: z.string().datetime(),
-  lastPriceUpdate: z.string().datetime().nullable(),
-  updateFrequencyMinutes: z.number(),
-  lastSaleTxHash: z.string().nullable(),
-  lastSaleBuyerAddress: z.string().nullable(),
-  lastSaleDispenserAddress: z.string().nullable(),
-  lastSaleBtcAmount: z.number().nullable(),
-  lastSaleDispenserTxHash: z.string().nullable(),
-  lastSaleBlockIndex: z.number().nullable(),
-  activityLevel: z.enum(['HOT', 'WARM', 'COOL', 'DORMANT', 'COLD']),
-  lastActivityTime: z.number().nullable(),
   floorPriceUSD: z.number().nullable(),
+  recentSalePriceBTC: z.number().nullable(),
   recentSalePriceUSD: z.number().nullable(),
+  volume24hBTC: z.number(),
   volume24hUSD: z.number().nullable(),
+  volume7dBTC: z.number(),
   volume7dUSD: z.number().nullable(),
+  volume30dBTC: z.number(),
   volume30dUSD: z.number().nullable(),
+  totalVolumeBTC: z.number(),
+  totalVolumeUSD: z.number().nullable(),
+  holderCount: z.number(),
+  dataQualityScore: z.number(),
+  priceSource: z.string(),
+  lastPriceUpdate: z.string().nullable(),
+  cacheStatus: z.string(),
+  activityLevel: z.string(),
+  dispensers: z.object({
+    openCount: z.number(),
+    closedCount: z.number(),
+    totalCount: z.number(),
+  }),
+  lowestPriceDispenser: z.record(z.unknown()).nullable(),
 });
 
 /**
@@ -229,29 +220,8 @@ export const GetRecentStampsParamsSchema = z.object({
 export type GetRecentStampsParams = z.infer<typeof GetRecentStampsParamsSchema>;
 
 // v2.3: Recent sales parameters
-export const GetRecentSalesParamsSchema = z.object({
-  stamp_id: z.number().int().positive().optional(),
-  dayRange: z.number().int().min(1).max(365).optional().default(30),
-  fullDetails: z.boolean().optional().default(false),
-  page: z.number().int().min(1).optional().default(1),
-  page_size: z.number().int().min(1).max(100).optional().default(20),
-  sort_order: z.enum(['ASC', 'DESC']).optional().default('DESC'),
-});
-
-export type GetRecentSalesParams = z.infer<typeof GetRecentSalesParamsSchema>;
 
 // v2.3: Market data parameters
-export const GetMarketDataParamsSchema = z.object({
-  stamp_id: z.number().int().positive().optional(),
-  activity_level: z.enum(['HOT', 'WARM', 'COOL', 'DORMANT', 'COLD']).optional(),
-  min_floor_price: z.number().positive().optional(),
-  max_floor_price: z.number().positive().optional(),
-  include_volume_data: z.boolean().optional().default(true),
-  page: z.number().int().min(1).optional().default(1),
-  page_size: z.number().int().min(1).max(100).optional().default(20),
-});
-
-export type GetMarketDataParams = z.infer<typeof GetMarketDataParamsSchema>;
 
 // v2.3: Get stamp market data parameters
 export const GetStampMarketDataParamsSchema = z.object({
