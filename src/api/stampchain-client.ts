@@ -29,6 +29,21 @@ import type {
   StampSearchResult,
   TokenMintData,
   TokenSearchResult,
+  Paging,
+  PagedResponse,
+  DispenserRow,
+  HolderRow,
+  SendRow,
+  DispenseRow,
+  WalletStampRow,
+  WalletBalanceResponse,
+  Src20MarketRow,
+  Src20MarketDetail,
+  Src20BalanceRow,
+  Src20HolderRow,
+  Src101DeployRow,
+  HealthResponse,
+  BlockRow,
 } from './types.js';
 
 export interface StampchainClientConfig {
@@ -496,6 +511,248 @@ export class StampchainClient {
    */
   async getBalance(address: string): Promise<BalanceResponse> {
     const response = await this.client.get<BalanceResponse>(`/balance/${address}`);
+    return response.data;
+  }
+
+  // ── Coverage: dispensers, holders, activity ─────────────────────────────
+
+  /** Counterparty dispensers for a stamp — the on-chain listings. */
+  async getStampDispensers(
+    stampId: number | string,
+    paging: Paging = {}
+  ): Promise<PagedResponse<DispenserRow>> {
+    const response = await this.client.get<PagedResponse<DispenserRow>>(
+      `/stamps/${stampId}/dispensers`,
+      {
+        params: paging,
+      }
+    );
+    return response.data;
+  }
+
+  /** Every dispenser a Bitcoin address has opened, optionally by status. */
+  async getDispensersByAddress(
+    address: string,
+    status?: 'open' | 'closed',
+    paging: Paging = {}
+  ): Promise<PagedResponse<DispenserRow>> {
+    const response = await this.client.get<PagedResponse<DispenserRow>>(
+      `/stamps/dispensers/${address}`,
+      {
+        params: { ...paging, ...(status && { status }) },
+      }
+    );
+    return response.data;
+  }
+
+  /** Holders of a stamp with amount and share of supply. */
+  async getStampHolders(
+    stampId: number | string,
+    paging: Paging = {}
+  ): Promise<PagedResponse<HolderRow>> {
+    const response = await this.client.get<PagedResponse<HolderRow>>(`/stamps/${stampId}/holders`, {
+      params: paging,
+    });
+    return response.data;
+  }
+
+  /** Owner-to-owner sends of a stamp, newest first. */
+  async getStampSends(
+    stampId: number | string,
+    paging: Paging = {}
+  ): Promise<PagedResponse<SendRow>> {
+    const response = await this.client.get<PagedResponse<SendRow>>(`/stamps/${stampId}/sends`, {
+      params: paging,
+    });
+    return response.data;
+  }
+
+  /** Purchases from dispensers (with BTC paid), newest first. */
+  async getStampDispenses(
+    stampId: number | string,
+    paging: Paging = {}
+  ): Promise<PagedResponse<DispenseRow>> {
+    const response = await this.client.get<PagedResponse<DispenseRow>>(
+      `/stamps/${stampId}/dispenses`,
+      {
+        params: paging,
+      }
+    );
+    return response.data;
+  }
+
+  // ── Coverage: wallets ───────────────────────────────────────────────────
+
+  /** Stamps held by an address (enhanced with market data when available). */
+  async getWalletStamps(
+    address: string,
+    sortBy: string = 'DESC',
+    paging: Paging = {}
+  ): Promise<PagedResponse<WalletStampRow>> {
+    const response = await this.client.get<PagedResponse<WalletStampRow>>(
+      `/stamps/balance/${address}`,
+      {
+        params: { ...paging, sortBy, enhanced: true },
+      }
+    );
+    return response.data;
+  }
+
+  /** BTC + stamps + SRC-20 for an address in one call (GET /balance/{address}). */
+  async getWalletBalance(address: string, paging: Paging = {}): Promise<WalletBalanceResponse> {
+    const response = await this.client.get<WalletBalanceResponse>(`/balance/${address}`, {
+      params: paging,
+    });
+    return response.data;
+  }
+
+  // ── Coverage: SRC-20 market, balances, holders, transactions ────────────
+
+  /** Ranked SRC-20 market table (sort: market_cap_usd | volume_24h_btc | price_change_24h_percent). */
+  async getSrc20Market(
+    sort: string = 'market_cap_usd',
+    order: 'asc' | 'desc' = 'desc',
+    paging: Paging = {}
+  ): Promise<PagedResponse<Src20MarketRow>> {
+    const response = await this.client.get<PagedResponse<Src20MarketRow>>('/src20/market', {
+      params: { ...paging, sort, order },
+    });
+    return response.data;
+  }
+
+  /** Market data for one tick (snake_case, numeric strings — normalised by the tool). */
+  async getSrc20MarketByTick(tick: string): Promise<Src20MarketDetail> {
+    const response = await this.client.get<Src20MarketDetail>(
+      `/src20/market/${encodeURIComponent(tick.trim())}`
+    );
+    return response.data;
+  }
+
+  /** SRC-20 balances of an address — all ticks, or one. */
+  async getSrc20Balance(
+    address: string,
+    tick?: string,
+    paging: Paging = {}
+  ): Promise<PagedResponse<Src20BalanceRow>> {
+    if (tick) {
+      const one = await this.client.get<Record<string, unknown>>(
+        `/src20/balance/${address}/${encodeURIComponent(tick.trim())}`
+      );
+      const body = one.data;
+      const rows = Array.isArray(body.data)
+        ? (body.data as Src20BalanceRow[])
+        : body.data
+          ? [body.data as Src20BalanceRow]
+          : [];
+      return {
+        data: rows,
+        page: 1,
+        limit: rows.length,
+        total: rows.length,
+        totalPages: 1,
+        last_block: body.last_block as number,
+      };
+    }
+    const response = await this.client.get<PagedResponse<Src20BalanceRow>>(
+      `/src20/balance/${address}`,
+      {
+        params: paging,
+      }
+    );
+    return response.data;
+  }
+
+  /** Holder snapshot of a tick at the current block, largest first. */
+  async getSrc20Holders(tick: string, paging: Paging = {}): Promise<PagedResponse<Src20HolderRow>> {
+    const response = await this.client.get<PagedResponse<Src20HolderRow>>(
+      `/src20/balance/snapshot/${encodeURIComponent(tick.trim())}`,
+      { params: paging }
+    );
+    return response.data;
+  }
+
+  /** Valid SRC-20 transactions filtered by tick / op / block. */
+  async getSrc20Transactions(
+    filter: { tick?: string; op?: 'DEPLOY' | 'MINT' | 'TRANSFER'; block_index?: number } = {},
+    paging: Paging = {}
+  ): Promise<PagedResponse<TokenResponse>> {
+    const t = filter.tick ? encodeURIComponent(filter.tick.trim()) : undefined;
+    let path = '/src20';
+    const params: Record<string, string | number> = { ...paging } as Record<
+      string,
+      string | number
+    >;
+    if (filter.block_index !== undefined && t) {
+      path = `/src20/block/${filter.block_index}/${t}`;
+      if (filter.op) params.op = filter.op;
+    } else if (filter.block_index !== undefined) {
+      path = `/src20/block/${filter.block_index}`;
+      if (filter.op) params.op = filter.op;
+    } else if (t) {
+      path = `/src20/tick/${t}`;
+      params.op = filter.op ?? 'MINT';
+    } else if (filter.op) {
+      path = `/src20/${filter.op}`;
+    }
+    const response = await this.client.get<PagedResponse<TokenResponse>>(path, { params });
+    return response.data;
+  }
+
+  /** Decode one SRC-20 transaction by its Bitcoin tx hash. */
+  async getSrc20Transaction(txHash: string): Promise<TokenResponse> {
+    const response = await this.client.get<{ data: TokenResponse }>(`/src20/tx/${txHash.trim()}`);
+    return response.data.data;
+  }
+
+  // ── Coverage: SRC-101 (Bitcoin Name Service) ────────────────────────────
+
+  /** SRC-101 deployments (name-service roots). */
+  async getSrc101Deploys(paging: Paging = {}): Promise<PagedResponse<Src101DeployRow>> {
+    const response = await this.client.get<PagedResponse<Src101DeployRow>>('/src101', {
+      params: paging,
+    });
+    return response.data;
+  }
+
+  /** SRC-101 names an address holds — under one root when deployHash is given. */
+  async getSrc101Wallet(address: string, deployHash?: string): Promise<Record<string, unknown>> {
+    const response = deployHash
+      ? await this.client.get<Record<string, unknown>>(
+          `/src101/${deployHash.trim()}/address/${address}`,
+          {
+            params: { prim: true },
+          }
+        )
+      : await this.client.get<Record<string, unknown>>(`/src101/balance/${address}`);
+    return response.data;
+  }
+
+  // ── Coverage: chain ─────────────────────────────────────────────────────
+
+  /** Indexer / API health. */
+  async getHealth(): Promise<HealthResponse> {
+    const response = await this.client.get<HealthResponse>('/health');
+    return response.data;
+  }
+
+  /** The last N blocks as the indexer sees them. */
+  async getRecentBlocks(count: number = 1): Promise<BlockRow[]> {
+    const response = await this.client.get<BlockRow[]>(
+      `/block/block_count/${Math.max(1, Math.min(count, 50))}`
+    );
+    return response.data;
+  }
+
+  /** Stamps in a block (latest indexed block when index is omitted). */
+  async getStampsInBlock(
+    blockIndex?: number
+  ): Promise<{ last_block: number; block_info: Record<string, unknown>; data: Stamp[] }> {
+    const path = blockIndex !== undefined ? `/stamps/block/${blockIndex}` : '/stamps/block';
+    const response = await this.client.get<{
+      last_block: number;
+      block_info: Record<string, unknown>;
+      data: Stamp[];
+    }>(path);
     return response.data;
   }
 

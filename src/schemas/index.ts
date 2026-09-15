@@ -14,3 +14,4 @@ export * from './tokens.js';
 
 // Common schemas and types
 export * from './common.js';
+export * from './coverage.js';

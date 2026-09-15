@@ -119,6 +119,37 @@ configuration instructions. The server accepts connections via stdio transport.
 - `search_tokens` - Tick search with mint progress and holders
   (`/src20/search`); without a query, the newest deployments
 
+### Dispensers & Holders
+
+- `get_stamp_dispensers` - Counterparty dispensers (the on-chain listings) for a
+  stamp, with the floor among open ones
+- `get_dispensers_by_address` - Everything a seller has listed, open or closed
+- `get_stamp_holders` - Holders with amount and share of supply
+- `get_stamp_activity` - Sends (owner to owner) or dispenses (purchases, with
+  BTC paid) for a stamp
+
+### Wallets
+
+- `get_wallet_stamps` - Stamps an address holds, with value when known
+- `get_src20_balance` - SRC-20 balances of an address, all ticks or one
+- `get_wallet_balance` - BTC + stamps + SRC-20 for an address in one call
+
+### SRC-20 Market & History
+
+- `get_src20_market` - Ranked market table, or one tick's price, cap, volume,
+  holders and change
+- `get_src20_holders` - Holder snapshot at the current block, largest first
+- `get_src20_transactions` - DEPLOY / MINT / TRANSFER history by tick, op or block
+- `get_src20_transaction` - Decode one SRC-20 transaction
+
+### Chain & SRC-101
+
+- `get_health` - Indexer sync state, block height, totals
+- `get_block` - A block by height or hash, or the last N blocks
+- `get_stamps_in_block` - What was stamped in a block, latest by default
+- `get_src101_deploys` - Bitcoin Name Service roots and their pricing
+- `get_src101_wallet` - Names an address holds
+
 ### Recursive Stamp Analysis
 
 - `analyze_stamp_code` - Parse a recursive stamp's source for dependencies

@@ -131,9 +131,9 @@ describe('MCP Server Integration', () => {
     it('should initialize with all expected tools', () => {
       const stats = toolRegistry.getStats();
 
-      expect(stats.totalTools).toBe(11); // 11 tools: 8 query tools + 3 analysis tools
-      expect(stats.enabledTools).toBe(11);
-      expect(stats.categories).toBe(4); // stamps, collections, tokens, analysis
+      expect(stats.totalTools).toBe(27); // 8 query + 3 analysis + 16 coverage tools
+      expect(stats.enabledTools).toBe(27);
+      expect(stats.categories).toBe(8); // stamps, collections, tokens, analysis, dispensers, wallets, market, chain
     });
 
     it('should have correct tool categories', () => {
@@ -142,6 +142,10 @@ describe('MCP Server Integration', () => {
       expect(categories).toContain('Bitcoin Stamps');
       expect(categories).toContain('Stamp Collections');
       expect(categories).toContain('SRC-20 Tokens');
+      expect(categories).toContain('Dispensers & Holders');
+      expect(categories).toContain('Wallets');
+      expect(categories).toContain('SRC-20 Market & History');
+      expect(categories).toContain('Chain & SRC-101');
     });
 
     it('should register all expected tools', () => {
@@ -160,6 +164,10 @@ describe('MCP Server Integration', () => {
       // Token tools
       expect(toolNames).toContain('get_token_info');
       expect(toolNames).toContain('search_tokens');
+      expect(toolNames).toContain('get_stamp_dispensers');
+      expect(toolNames).toContain('get_wallet_balance');
+      expect(toolNames).toContain('get_src20_market');
+      expect(toolNames).toContain('get_health');
     });
   });
 
@@ -168,7 +176,7 @@ describe('MCP Server Integration', () => {
       // Get tools from registry
       const mcpTools = toolRegistry.getMCPTools();
 
-      expect(mcpTools).toHaveLength(11);
+      expect(mcpTools).toHaveLength(27);
       expect(mcpTools.every((tool) => tool.name && tool.description && tool.inputSchema)).toBe(
         true
       );

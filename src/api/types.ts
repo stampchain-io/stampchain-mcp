@@ -272,3 +272,214 @@ export interface TokenQueryParams {
 // v2.3: New query parameters for recent sales
 
 // v2.3: Market data query parameters
+
+// ── Coverage types (live v2 shapes, added 2026-09) ─────────────────────────
+
+export interface Paging {
+  page?: number;
+  limit?: number;
+}
+
+export interface PagedResponse<T> {
+  data: T[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  last_block?: number;
+  [key: string]: unknown;
+}
+
+/** GET /stamps/{id}/dispensers and /stamps/dispensers/{address} */
+export interface DispenserRow {
+  tx_hash: string;
+  block_index: number;
+  source: string;
+  origin: string;
+  cpid: string;
+  give_quantity: number;
+  give_remaining: number;
+  escrow_quantity: number;
+  satoshirate: number;
+  btcrate: number;
+  close_block_index: number | null;
+  status: 'open' | 'closed' | string;
+  [key: string]: unknown;
+}
+
+/** GET /stamps/{id}/holders */
+export interface HolderRow {
+  address: string;
+  amt: number;
+  percentage: number;
+}
+
+/** GET /stamps/{id}/sends */
+export interface SendRow {
+  tx_hash: string;
+  block_index: number;
+  block_time: string;
+  source: string;
+  destination: string;
+  quantity: number;
+  cpid: string;
+  status: string;
+  memo: string | null;
+  [key: string]: unknown;
+}
+
+/** GET /stamps/{id}/dispenses */
+export interface DispenseRow {
+  tx_hash: string;
+  block_index: number;
+  block_time: string | number;
+  cpid: string;
+  source: string;
+  destination: string;
+  dispenser_tx_hash: string;
+  dispense_quantity: number;
+  btc_amount: string;
+  [key: string]: unknown;
+}
+
+/** GET /stamps/balance/{address} rows */
+export interface WalletStampRow {
+  stamp: number;
+  tx_hash: string;
+  cpid: string;
+  stamp_url: string;
+  stamp_mimetype: string;
+  divisible: number;
+  supply: number;
+  locked: number;
+  creator: string;
+  block_index: number;
+  block_time?: string;
+  balance?: number;
+  unbound_quantity?: number;
+  [key: string]: unknown;
+}
+
+/** GET /balance/{address} */
+export interface WalletBalanceResponse {
+  page: number;
+  limit: number;
+  totalPages: number;
+  total: number;
+  last_block: number;
+  btc: Record<string, unknown> | null;
+  data: { stamps: WalletStampRow[]; src20: Src20BalanceRow[]; [key: string]: unknown };
+}
+
+/** GET /src20/market rows (camelCase upstream) */
+export interface Src20MarketRow {
+  tick: string;
+  priceBTC: number;
+  priceUSD: number;
+  floorPriceBTC: number;
+  marketCapBTC: number;
+  volume24hBTC: number;
+  volume7dBTC: number;
+  volume30dBTC: number;
+  totalVolumeBTC: number;
+  holderCount: number;
+  circulatingSupply: string;
+  priceChange24hPercent: number;
+  priceChange7dPercent: number;
+  priceChange30dPercent: number;
+  primaryExchange: string;
+  exchangeSources: string[];
+  dataQualityScore: number;
+  lastUpdated: string;
+  [key: string]: unknown;
+}
+
+/** GET /src20/market/{tick} (snake_case upstream, numbers as strings) */
+export interface Src20MarketDetail {
+  tick: string;
+  price_btc: string;
+  price_usd: string;
+  floor_price_btc: string | null;
+  market_cap_btc: string;
+  market_cap_usd: string;
+  volume_24h_btc: string;
+  volume_7d_btc: string | null;
+  volume_30d_btc: string;
+  total_volume_btc: string;
+  holder_count: number;
+  circulating_supply: string;
+  price_change_24h_percent: string;
+  price_change_7d_percent: string;
+  price_change_30d_percent: string;
+  primary_exchange: string;
+  exchange_sources: string;
+  data_quality_score: string;
+  last_updated: string;
+  [key: string]: unknown;
+}
+
+/** GET /src20/balance/{address} rows */
+export interface Src20BalanceRow {
+  address: string;
+  p: string;
+  tick: string;
+  amt: string;
+  block_time: string;
+  last_update: number;
+  deploy_tx: string;
+  deploy_img?: string;
+  market_data?: Record<string, unknown> | null;
+  [key: string]: unknown;
+}
+
+/** GET /src20/balance/snapshot/{tick} rows */
+export interface Src20HolderRow {
+  tick: string;
+  address: string;
+  balance: string;
+}
+
+/** GET /src101 rows */
+export interface Src101DeployRow {
+  tx_hash: string;
+  block_index: number;
+  p: string;
+  op: string;
+  name: string | null;
+  tick: string | null;
+  description: string | null;
+  creator: string;
+  pri: string | null;
+  lim: number | null;
+  mintstart: number | null;
+  mintend: number | null;
+  imglp: string | null;
+  [key: string]: unknown;
+}
+
+/** GET /health */
+export interface HealthResponse {
+  status: string;
+  services: {
+    api: boolean;
+    indexer: boolean;
+    mempool: boolean;
+    database: boolean;
+    xcp: boolean;
+    blockSync: { indexed: number; network: number; isSynced: boolean };
+    stats: { src20Deployments: number; totalStamps: number };
+    circuitBreaker?: { state: string; isHealthy: boolean };
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
+/** GET /block/{index} and /block/block_count/{n} rows */
+export interface BlockRow {
+  block_index: number;
+  block_time: string;
+  block_hash: string;
+  previous_block_hash: string;
+  tx_count: number;
+  [key: string]: unknown;
+}

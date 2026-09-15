@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Added — 16 read-only tools for what the live API exposes but the server did not
+
+Dispensers & holders: `get_stamp_dispensers`, `get_dispensers_by_address`,
+`get_stamp_holders`, `get_stamp_activity`. Wallets: `get_wallet_stamps`,
+`get_src20_balance`, `get_wallet_balance`. SRC-20 market & history:
+`get_src20_market`, `get_src20_holders`, `get_src20_transactions`,
+`get_src20_transaction`. Chain & SRC-101: `get_health`, `get_block`,
+`get_stamps_in_block`, `get_src101_deploys`, `get_src101_wallet`.
+
+Every tool is one documented `GET`; none builds, signs or broadcasts a
+transaction. They share a small `ApiTool` base (`src/tools/api-tool.ts`) that
+holds the client plumbing and error mapping so each tool is just
+"validate → call → format". Tool descriptions carry the data caveats (24h
+volume reliable, 7d/30d often 0 upstream, null floor = no open dispenser).
+Client methods and types for the new routes live in `stampchain-client.ts` /
+`types.ts`; tests cover request paths and formatting (27 tools registered).
+
 ### Fixed — tools aligned with the live stampchain.io v2 API
 
 Live-tested every tool against `https://stampchain.io/api/v2` (2026-09-15).
