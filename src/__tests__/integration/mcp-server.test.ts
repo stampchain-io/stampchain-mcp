@@ -100,7 +100,12 @@ describe('MCP Server Integration', () => {
         const tool = toolRegistry.get(toolName);
 
         const context: ToolContext = {
-          logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+          logger: {
+            debug: vi.fn(),
+            info: vi.fn(),
+            warn: vi.fn(),
+            error: vi.fn(),
+          },
           apiClient: mockApiClient,
           config,
         };
@@ -126,8 +131,8 @@ describe('MCP Server Integration', () => {
     it('should initialize with all expected tools', () => {
       const stats = toolRegistry.getStats();
 
-      expect(stats.totalTools).toBe(13); // All 13 tools should be registered (10 original + 3 analysis tools)
-      expect(stats.enabledTools).toBe(13);
+      expect(stats.totalTools).toBe(11); // 11 tools: 8 query tools + 3 analysis tools
+      expect(stats.enabledTools).toBe(11);
       expect(stats.categories).toBe(4); // stamps, collections, tokens, analysis
     });
 
@@ -163,7 +168,7 @@ describe('MCP Server Integration', () => {
       // Get tools from registry
       const mcpTools = toolRegistry.getMCPTools();
 
-      expect(mcpTools).toHaveLength(13);
+      expect(mcpTools).toHaveLength(11);
       expect(mcpTools.every((tool) => tool.name && tool.description && tool.inputSchema)).toBe(
         true
       );
@@ -301,9 +306,8 @@ describe('MCP Server Integration', () => {
 
     describe('Token Tools', () => {
       it('should execute get_token_info tool successfully', async () => {
-        const mockTokens = [createMockToken()];
-        const searchTokensMock = vi.mocked(mockApiClient.searchTokens);
-        searchTokensMock.mockResolvedValueOnce(mockTokens);
+        const getTokenMock = vi.mocked(mockApiClient.getToken);
+        getTokenMock.mockResolvedValueOnce(createMockToken({ holders: 12, percent_minted: 40 }));
 
         // Use the handler from beforeEach
         const result = await callToolHandler({
@@ -313,11 +317,7 @@ describe('MCP Server Integration', () => {
           },
         });
 
-        expect(mockApiClient.searchTokens).toHaveBeenCalledWith({
-          query: 'TEST',
-          page: 1,
-          page_size: 1,
-        });
+        expect(mockApiClient.getToken).toHaveBeenCalledWith('TEST');
         expect(result.content[0].text).toContain('Token: TEST');
       });
 
@@ -340,7 +340,7 @@ describe('MCP Server Integration', () => {
           page: 1,
           page_size: 20,
         });
-        expect(result.content[0].text).toContain('Found 2 tokens');
+        expect(result.content[0].text).toContain('2 most recent SRC-20 deployments');
       });
     });
 
@@ -480,8 +480,9 @@ describe('MCP Server Integration', () => {
       });
 
       // Step 2: Get detailed info for specific token
-      const tokenInfo = [createMockToken({ tick: 'UNCOMMON' })];
-      searchTokensMock.mockResolvedValueOnce(tokenInfo);
+      vi.mocked(mockApiClient.getToken).mockResolvedValueOnce(
+        createMockToken({ tick: 'UNCOMMON' })
+      );
 
       await callToolHandler({
         params: {
@@ -497,11 +498,7 @@ describe('MCP Server Integration', () => {
         page: 1,
         page_size: 20,
       });
-      expect(mockApiClient.searchTokens).toHaveBeenCalledWith({
-        query: 'UNCOMMON',
-        page: 1,
-        page_size: 1,
-      });
+      expect(mockApiClient.getToken).toHaveBeenCalledWith('UNCOMMON');
     });
   });
 });

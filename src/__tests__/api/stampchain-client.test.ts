@@ -122,45 +122,62 @@ describe('StampchainClient', () => {
   });
 
   describe('searchStamps', () => {
-    it('should search stamps with default parameters', async () => {
+    it('should list stamps with the API paging parameters when no query is given', async () => {
       const mockStamps = [createMockStamp(), createMockStamp({ stamp: 12346 })];
-      mockAxiosInstance.get.mockResolvedValueOnce(
-        createMockAxiosResponse({
-          data: mockStamps,
-        })
-      );
+      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: mockStamps }));
 
-      const result = await client.searchStamps();
+      const result = await client.searchStamps({
+        page_size: 20,
+        page: 2,
+        sort_order: 'ASC',
+      });
 
       expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps', {
-        params: {},
+        params: { limit: 20, page: 2, sort: 'ASC' },
       });
       expect(result).toEqual(mockStamps);
     });
 
-    it('should search stamps with custom filters', async () => {
-      const mockStamps = [createMockStamp()];
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: mockStamps }));
+    it('should use the text-search endpoint when a query is given', async () => {
+      const rows = [
+        {
+          stamp: 1,
+          cpid: 'A6360128538192758000',
+          preview: 'https://stampchain.io/stamps/abc.png',
+          mimetype: 'image/png',
+          creator: '1GotRejB6XsGgMsM79TvcypeanDJRJbMtg',
+          tx_hash: 'abc',
+        },
+      ];
+      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: rows }));
 
-      const params = {
-        creator: 'bc1qtest123456789012345678901234567890',
-        collection_id: 'test-collection',
-        limit: 20,
-        sort_order: 'ASC' as const,
-      };
+      const result = await client.searchStamps({ query: 'pepe' });
 
-      const result = await client.searchStamps(params);
-
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps', { params });
-      expect(result).toEqual(mockStamps);
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps/search', {
+        params: { q: 'pepe' },
+      });
+      expect(result[0].stamp).toBe(1);
+      expect(result[0].cpid).toBe('A6360128538192758000');
+      expect(result[0].stamp_url).toBe('https://stampchain.io/stamps/abc.png');
     });
 
-    it('should handle empty search results', async () => {
+    it('should route creator filters through the text search', async () => {
       mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: [] }));
 
       const result = await client.searchStamps({ creator: 'nonexistent' });
 
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps/search', {
+        params: { q: 'nonexistent' },
+      });
       expect(result).toEqual([]);
+    });
+
+    it('should ignore is_cursed (GET /cursed is deprecated under v2.3)', async () => {
+      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: [] }));
+
+      await client.searchStamps({ is_cursed: true, limit: 5 });
+
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps', { params: { limit: 5 } });
     });
   });
 
@@ -258,75 +275,159 @@ describe('StampchainClient', () => {
 
       const result = await client.searchCollections(params);
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/collections', { params });
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/collections', {
+        params,
+      });
       expect(result).toEqual(mockCollections);
     });
   });
 
   describe('getToken', () => {
-    it('should fetch token info successfully', async () => {
-      const mockToken = createMockToken();
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockToken));
+    it('should merge the deploy record with mint data', async () => {
+      const mockToken = createMockToken({ tick: 'TEST' });
+      mockAxiosInstance.get
+        .mockResolvedValueOnce(createMockAxiosResponse({ data: [mockToken] }))
+        .mockResolvedValueOnce(
+          createMockAxiosResponse({
+            mintStatus: {
+              max_supply: '1000',
+              total_minted: '500',
+              limit: '10',
+              total_mints: 50,
+              progress: '50',
+              decimals: 18,
+              holders: 7,
+              tx_hash: mockToken.tx_hash,
+              tick: 'test',
+              stamp_url: 'https://stampchain.io/stamps/x.svg',
+            },
+            holders: 7,
+          })
+        );
 
       const result = await client.getToken('TEST');
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/src20/TEST');
-      expect(result).toEqual(mockToken);
+      expect(mockAxiosInstance.get).toHaveBeenNthCalledWith(1, '/src20/tick/TEST/deploy');
+      expect(mockAxiosInstance.get).toHaveBeenNthCalledWith(2, '/src20/tick/TEST/mintData');
+      expect(result.tick).toBe('TEST');
+      expect(result.holders).toBe(7);
+      expect(result.percent_minted).toBe(50);
+      expect(result.total_minted).toBe('500');
     });
 
-    it('should handle case-insensitive token tickers', async () => {
+    it('should read the inlined mint_status the live API returns with the deploy object', async () => {
+      const mockToken = createMockToken({ tick: 'KEVIN' });
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse({
+          last_block: 1,
+          data: mockToken,
+          mint_status: {
+            max_supply: '690000000',
+            total_minted: '690000000',
+            limit: '420000',
+            total_mints: 1687,
+            progress: '100',
+            decimals: 18,
+            holders: 2162,
+            tx_hash: mockToken.tx_hash,
+            tick: 'kevin',
+            stamp_url: 'https://stampchain.io/stamps/x.svg',
+          },
+        })
+      );
+
+      const result = await client.getToken('KEVIN');
+
+      expect(mockAxiosInstance.get).toHaveBeenCalledTimes(1);
+      expect(result.holders).toBe(2162);
+      expect(result.percent_minted).toBe(100);
+      expect(result.total_mints).toBe(1687);
+    });
+
+    it('should throw when the tick has no deploy record', async () => {
+      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: [] }));
+
+      await expect(client.getToken('NOPE')).rejects.toThrow('Token with ticker NOPE not found');
+    });
+
+    it('should still return the deploy record when mint data fails', async () => {
       const mockToken = createMockToken({ tick: 'TEST' });
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockToken));
+      mockAxiosInstance.get
+        .mockResolvedValueOnce(createMockAxiosResponse({ data: [mockToken] }))
+        .mockRejectedValueOnce(new Error('boom'));
 
-      const result = await client.getToken('test');
+      const result = await client.getToken('TEST');
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/src20/test');
-      expect(result).toEqual(mockToken);
+      expect(result.tick).toBe('TEST');
+      expect(result.holders).toBeUndefined();
     });
   });
 
   describe('searchTokens', () => {
-    it('should search tokens with default parameters', async () => {
+    it('should list the newest deployments when no query is given', async () => {
       const mockTokens = [createMockToken(), createMockToken({ tick: 'OTHER' })];
-      const mockResponse = {
-        data: mockTokens,
-        last_block: 844755,
-        page: 1,
-        limit: 10,
-        totalPages: 1,
-        total: 2,
-      };
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockResponse));
+      mockAxiosInstance.get.mockResolvedValueOnce(
+        createMockAxiosResponse({
+          data: mockTokens,
+          last_block: 844755,
+          page: 1,
+          limit: 10,
+          totalPages: 1,
+          total: 2,
+        })
+      );
 
-      const result = await client.searchTokens();
+      const result = await client.searchTokens({ page_size: 10 });
 
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/src20', {
-        params: {},
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/src20/tick', {
+        params: { op: 'DEPLOY', limit: 10 },
       });
       expect(result).toEqual(mockTokens);
     });
 
-    it('should search tokens with filters', async () => {
-      const mockTokens = [createMockToken()];
-      const mockResponse = {
-        data: mockTokens,
-        last_block: 844755,
-        page: 1,
-        limit: 20,
-        totalPages: 1,
-        total: 1,
-      };
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockResponse));
+    it('should use the tick search endpoint when a query is given', async () => {
+      const rows = [
+        {
+          tick: 'kevin',
+          tx_hash: 'abc',
+          progress: 100,
+          total_minted: 690000000,
+          max_supply: 690000000,
+          holders: 2162,
+          total_mints: 1687,
+          max: '690000000',
+          lim: '420000',
+          amt: null,
+          stamp_url: 'https://stampchain.io/stamps/abc.svg',
+        },
+        {
+          tick: 'kev1n',
+          tx_hash: 'def',
+          progress: 100,
+          total_minted: 1,
+          max_supply: 1,
+          holders: 1,
+          total_mints: 1,
+          max: null,
+          lim: null,
+          amt: null,
+          stamp_url: '',
+        },
+      ];
+      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: rows }));
 
-      const params = {
-        deployer: 'bc1qtest123456789012345678901234567890',
-        page_size: 20,
-      };
+      const result = await client.searchTokens({
+        query: 'kev',
+        min_holders: 10,
+      });
 
-      const result = await client.searchTokens(params);
-
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/src20', { params });
-      expect(result).toEqual(mockTokens);
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/src20/search', {
+        params: { q: 'kev' },
+      });
+      expect(result).toHaveLength(1);
+      expect(result[0].tick).toBe('kevin');
+      expect(result[0].holders).toBe(2162);
+      expect(result[0].percent_minted).toBe(100);
     });
   });
 
@@ -436,95 +537,47 @@ describe('StampchainClient', () => {
     });
   });
 
-  describe('recent sales (v2.3)', () => {
-    it('should get recent sales data', async () => {
-      const mockSalesData = {
-        data: [
-          {
-            tx_hash: 'abcd1234',
-            block_index: 844755,
-            stamp_id: 12345,
-            price_btc: 0.001,
-            price_usd: 50.0,
-            timestamp: 1704067200,
-            buyer_address: 'bc1qtest123',
-            time_ago: '2h ago',
-          },
-        ],
-        metadata: {
-          dayRange: 30,
-          lastUpdated: 1704067200000,
-          total: 1,
-        },
-        last_block: 844755,
+  describe('getStampMarketData', () => {
+    it('should read market_data from the stamp record and map it to camelCase', async () => {
+      const stamp = createMockStamp({ stamp: 1 }) as Record<string, unknown>;
+      stamp.market_data = {
+        floor_price_btc: '0.99',
+        floor_price_usd: 75197.43,
+        recent_sale_price_btc: null,
+        volume_24h_btc: 0,
+        volume_7d_btc: 0,
+        volume_30d_btc: 0,
+        total_volume_btc: 0,
+        holder_count: 1,
+        data_quality_score: 6,
+        price_source: 'counterparty',
+        last_price_update: null,
+        cache_status: 'outdated',
+        activity_level: 'COLD',
+        dispensers: { open_count: 0, closed_count: 1, total_count: 1 },
       };
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockSalesData));
+      stamp.lowestPriceDispenser = null;
+      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: { stamp } }));
 
-      const result = await client.getRecentSales({ dayRange: 30, fullDetails: true });
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps/recentSales', {
-        params: { dayRange: 30, fullDetails: true },
-      });
-      expect(result).toEqual(mockSalesData);
+      const result = await client.getStampMarketData(1);
+
+      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps/1');
+      expect(result).not.toBeNull();
+      expect(result?.floorPriceBTC).toBe(0.99);
+      expect(result?.holderCount).toBe(1);
+      expect(result?.activityLevel).toBe('COLD');
+      expect(result?.dispensers.closedCount).toBe(1);
+      expect(result?.lowestPriceDispenser).toBeNull();
     });
 
-    it('should handle recent sales with fallback for older API versions', async () => {
-      client.setApiVersion('2.2');
-      const mockStamps = [createMockStamp()];
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: mockStamps }));
+    it('should return null when the stamp has no market data', async () => {
+      const stamp = createMockStamp({ stamp: 2 }) as Record<string, unknown>;
+      stamp.market_data = null;
+      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse({ data: { stamp } }));
 
-      const result = await client.getRecentSales({ dayRange: 7 });
-      expect(result.data).toHaveLength(1);
-      expect(result.metadata.dayRange).toBe(7);
-    });
-  });
+      const result = await client.getStampMarketData(2);
 
-  describe('market data (v2.3)', () => {
-    it('should get market data', async () => {
-      const mockMarketData = {
-        data: [
-          {
-            floorPrice: 0.001,
-            floorPriceUSD: 50.0,
-            marketCapUSD: 1000000,
-            activityLevel: 'HOT',
-            lastActivityTime: 1704067200,
-            volume24h: 0.5,
-          },
-        ],
-        last_block: 844755,
-        page: 1,
-        limit: 20,
-        total: 1,
-      };
-      mockAxiosInstance.get.mockResolvedValueOnce(createMockAxiosResponse(mockMarketData));
-
-      const result = await client.getMarketData({ activity_level: 'HOT' });
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps/marketData', {
-        params: { activity_level: 'HOT' },
-      });
-      expect(result).toEqual(mockMarketData);
-    });
-
-    it('should get stamp market data', async () => {
-      const mockStampMarketData = {
-        floorPrice: 0.001,
-        floorPriceUSD: 50.0,
-        marketCapUSD: 100000,
-        activityLevel: 'WARM',
-        lastActivityTime: 1704067200,
-        volume24h: 0.1,
-        lastSaleTxHash: 'abcd1234',
-        lastSaleBuyerAddress: 'bc1qtest123',
-      };
-      mockAxiosInstance.get.mockResolvedValueOnce(
-        createMockAxiosResponse({
-          data: mockStampMarketData,
-        })
-      );
-
-      const result = await client.getStampMarketData(12345);
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/stamps/12345/marketData');
-      expect(result).toEqual(mockStampMarketData);
+      expect(result).toBeNull();
     });
   });
 });
