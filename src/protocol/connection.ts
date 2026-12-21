@@ -3,17 +3,17 @@
  * Manages client connections and session state
  */
 
-import { EventEmitter } from 'events';
-import type { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { createLogger, type Logger } from '../utils/logger.js';
-import type { ServerConfig } from '../config/index.js';
+import { EventEmitter } from "events";
+import type { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { createLogger, type Logger } from "../utils/logger.js";
+import type { ServerConfig } from "../config/index.js";
 
 export interface ConnectionInfo {
   id: string;
   connectedAt: Date;
   lastActivity: Date;
   requestCount: number;
-  transport: 'stdio' | 'websocket' | 'http';
+  transport: "stdio" | "websocket" | "http";
 }
 
 export interface ConnectionEvents {
@@ -47,7 +47,7 @@ export class ConnectionHandler extends EventEmitter {
     this.config = options.config;
     this.logger =
       options.logger ||
-      createLogger('connection', {
+      createLogger("connection", {
         level: options.config.logging.level,
       });
     this.maxConnections = options.maxConnections || 100;
@@ -75,19 +75,19 @@ export class ConnectionHandler extends EventEmitter {
       connectedAt: new Date(),
       lastActivity: new Date(),
       requestCount: 0,
-      transport: 'stdio', // For now, we only support stdio
+      transport: "stdio", // For now, we only support stdio
     };
 
     // Store connection
     this.connections.set(id, info);
 
-    this.logger.info('New connection registered', {
+    this.logger.info("New connection registered", {
       id,
       totalConnections: this.connections.size,
     });
 
     // Emit connect event
-    this.emit('connect', info);
+    this.emit("connect", info);
 
     return id;
   }
@@ -99,13 +99,13 @@ export class ConnectionHandler extends EventEmitter {
     const connection = this.connections.get(id);
 
     if (!connection) {
-      this.logger.warn('Attempted to unregister unknown connection', { id });
+      this.logger.warn("Attempted to unregister unknown connection", { id });
       return;
     }
 
     this.connections.delete(id);
 
-    this.logger.info('Connection unregistered', {
+    this.logger.info("Connection unregistered", {
       id,
       duration: Date.now() - connection.connectedAt.getTime(),
       requests: connection.requestCount,
@@ -113,7 +113,7 @@ export class ConnectionHandler extends EventEmitter {
     });
 
     // Emit disconnect event
-    this.emit('disconnect', id);
+    this.emit("disconnect", id);
   }
 
   /**
@@ -123,7 +123,7 @@ export class ConnectionHandler extends EventEmitter {
     const connection = this.connections.get(id);
 
     if (!connection) {
-      this.logger.warn('Activity update for unknown connection', { id });
+      this.logger.warn("Activity update for unknown connection", { id });
       return;
     }
 
@@ -131,7 +131,7 @@ export class ConnectionHandler extends EventEmitter {
     connection.requestCount++;
 
     // Emit activity event
-    this.emit('activity', id);
+    this.emit("activity", id);
   }
 
   /**
@@ -158,16 +158,18 @@ export class ConnectionHandler extends EventEmitter {
     return {
       totalConnections: connections.length,
       activeConnections: connections.filter(
-        (c) => now - c.lastActivity.getTime() < 60000 // Active in last minute
+        (c) => now - c.lastActivity.getTime() < 60000, // Active in last minute
       ).length,
       totalRequests: connections.reduce((sum, c) => sum + c.requestCount, 0),
       averageRequestsPerConnection:
         connections.length > 0
-          ? connections.reduce((sum, c) => sum + c.requestCount, 0) / connections.length
+          ? connections.reduce((sum, c) => sum + c.requestCount, 0) /
+            connections.length
           : 0,
       oldestConnection: connections.reduce(
-        (oldest, c) => (!oldest || c.connectedAt < oldest.connectedAt ? c : oldest),
-        null as ConnectionInfo | null
+        (oldest, c) =>
+          !oldest || c.connectedAt < oldest.connectedAt ? c : oldest,
+        null as ConnectionInfo | null,
       ),
     };
   }
@@ -183,7 +185,7 @@ export class ConnectionHandler extends EventEmitter {
       const inactiveTime = now - connection.lastActivity.getTime();
 
       if (inactiveTime > timeout) {
-        this.logger.info('Cleaning up inactive connection', {
+        this.logger.info("Cleaning up inactive connection", {
           id,
           inactiveTime,
           timeout,
@@ -225,7 +227,7 @@ export class ConnectionHandler extends EventEmitter {
    * Shutdown connection handler
    */
   async shutdown(): Promise<void> {
-    this.logger.info('Shutting down connection handler');
+    this.logger.info("Shutting down connection handler");
 
     // Stop cleanup interval
     this.stopCleanupInterval();
@@ -239,13 +241,16 @@ export class ConnectionHandler extends EventEmitter {
     // Remove all listeners
     this.removeAllListeners();
 
-    this.logger.info('Connection handler shutdown complete');
+    this.logger.info("Connection handler shutdown complete");
   }
 
   /**
    * Type-safe event emitter methods
    */
-  on<K extends keyof ConnectionEvents>(event: K, listener: ConnectionEvents[K]): this {
+  on<K extends keyof ConnectionEvents>(
+    event: K,
+    listener: ConnectionEvents[K],
+  ): this {
     return super.on(event, listener);
   }
 

@@ -1,23 +1,25 @@
-import { Command } from 'commander';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { createLogger } from './utils/index.js';
-import { createAllTools, toolMetadata } from './tools/index.js';
-import { StampchainClient } from './api/stampchain-client.js';
-import { ToolRegistry } from './tools/registry.js';
-import { StampchainServer } from './server.js';
-import { loadConfiguration, type ServerConfig } from './config/index.js';
-import { readFileSync } from 'fs';
-import { resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { Command } from "commander";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { createLogger } from "./utils/index.js";
+import { createAllTools, toolMetadata } from "./tools/index.js";
+import { StampchainClient } from "./api/stampchain-client.js";
+import { ToolRegistry } from "./tools/registry.js";
+import { StampchainServer } from "./server.js";
+import { loadConfiguration, type ServerConfig } from "./config/index.js";
+import { readFileSync } from "fs";
+import { resolve, dirname } from "path";
+import { fileURLToPath } from "url";
 
 // Get current directory in ES modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 // Package information
-const packageJson = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf-8'));
+const packageJson = JSON.parse(
+  readFileSync(resolve(__dirname, "../package.json"), "utf-8"),
+);
 
-let logger = createLogger('main');
+let logger = createLogger("main");
 let config: ServerConfig;
 let server: StampchainServer;
 
@@ -25,8 +27,8 @@ let server: StampchainServer;
  * Initialize the server with configuration
  */
 async function initializeServer(config: ServerConfig): Promise<void> {
-  logger = createLogger('main', { level: config.logging.level });
-  logger.info('Initializing Stampchain MCP server...', {
+  logger = createLogger("main", { level: config.logging.level });
+  logger.info("Initializing Stampchain MCP server...", {
     version: config.version,
     config: {
       logLevel: config.logging.level,
@@ -60,13 +62,13 @@ async function initializeServer(config: ServerConfig): Promise<void> {
       if (tool) {
         toolRegistry.register(tool, {
           category: metadata.category,
-          version: '1.0.0',
+          version: "1.0.0",
         });
       }
     }
   }
 
-  logger.info('Tools registered', toolRegistry.getStats());
+  logger.info("Tools registered", toolRegistry.getStats());
 
   // Create the main server instance
   server = new StampchainServer({
@@ -80,20 +82,20 @@ async function initializeServer(config: ServerConfig): Promise<void> {
   await server.initialize();
 
   // Setup server event handlers
-  server.on('error', (error) => {
-    logger.error('Server error', { error: error.message });
+  server.on("error", (error) => {
+    logger.error("Server error", { error: error.message });
   });
 
-  server.on('connection', (id) => {
-    logger.info('New client connection', { connectionId: id });
+  server.on("connection", (id) => {
+    logger.info("New client connection", { connectionId: id });
   });
 
-  server.on('disconnection', (id) => {
-    logger.info('Client disconnected', { connectionId: id });
+  server.on("disconnection", (id) => {
+    logger.info("Client disconnected", { connectionId: id });
   });
 
-  server.on('tool-execution', (toolName, success) => {
-    logger.debug('Tool executed', { tool: toolName, success });
+  server.on("tool-execution", (toolName, success) => {
+    logger.debug("Tool executed", { tool: toolName, success });
   });
 }
 
@@ -105,7 +107,7 @@ async function startServer(): Promise<void> {
   await server.start(transport);
 
   const stats = server.getStats();
-  logger.info('Stampchain MCP server running', {
+  logger.info("Stampchain MCP server running", {
     uptime: stats.uptime,
     tools: stats.tools,
     connections: stats.connections,
@@ -116,16 +118,16 @@ async function startServer(): Promise<void> {
  * Graceful shutdown handler
  */
 async function gracefulShutdown(): Promise<void> {
-  logger.info('Shutting down server...');
+  logger.info("Shutting down server...");
 
   try {
     if (server && server.getIsRunning()) {
       await server.stop();
     }
-    logger.info('Server shutdown complete');
+    logger.info("Server shutdown complete");
     process.exit(0);
   } catch (error) {
-    logger.error('Error during shutdown', { error: String(error) });
+    logger.error("Error during shutdown", { error: String(error) });
     process.exit(1);
   }
 }
@@ -134,18 +136,21 @@ async function gracefulShutdown(): Promise<void> {
  * Setup signal handlers for graceful shutdown
  */
 function setupSignalHandlers(): void {
-  process.on('SIGINT', gracefulShutdown);
-  process.on('SIGTERM', gracefulShutdown);
+  process.on("SIGINT", gracefulShutdown);
+  process.on("SIGTERM", gracefulShutdown);
 
   // Handle uncaught exceptions
-  process.on('uncaughtException', (error) => {
-    logger.error('Uncaught exception', { error: error.message, stack: error.stack });
+  process.on("uncaughtException", (error) => {
+    logger.error("Uncaught exception", {
+      error: error.message,
+      stack: error.stack,
+    });
     process.exit(1);
   });
 
   // Handle unhandled promise rejections
-  process.on('unhandledRejection', (reason) => {
-    logger.error('Unhandled promise rejection', { reason: String(reason) });
+  process.on("unhandledRejection", (reason) => {
+    logger.error("Unhandled promise rejection", { reason: String(reason) });
     process.exit(1);
   });
 }
@@ -160,7 +165,7 @@ async function main(): Promise<void> {
     await initializeServer(config);
     await startServer();
   } catch (error) {
-    logger.error('Failed to start server', {
+    logger.error("Failed to start server", {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -174,18 +179,22 @@ async function main(): Promise<void> {
 const program = new Command();
 
 program
-  .name('stampchain-mcp')
+  .name("stampchain-mcp")
   .description(
-    'Stampchain MCP Server - Bitcoin Stamps and SRC-20 token tools for MCP-compatible clients'
+    "Stampchain MCP Server - Bitcoin Stamps and SRC-20 token tools for MCP-compatible clients",
   )
   .version(packageJson.version);
 
 program
-  .option('-c, --config <file>', 'Configuration file path')
-  .option('-l, --log-level <level>', 'Log level (debug, info, warn, error)', 'info')
-  .option('--api-url <url>', 'Stampchain API base URL')
-  .option('-d, --debug', 'Enable debug mode')
-  .option('--export-config', 'Export current configuration and exit')
+  .option("-c, --config <file>", "Configuration file path")
+  .option(
+    "-l, --log-level <level>",
+    "Log level (debug, info, warn, error)",
+    "info",
+  )
+  .option("--api-url <url>", "Stampchain API base URL")
+  .option("-d, --debug", "Enable debug mode")
+  .option("--export-config", "Export current configuration and exit")
   .action(async (options) => {
     try {
       // Load configuration from all sources
@@ -203,15 +212,18 @@ program
       // Start the server
       await main();
     } catch (error) {
-      console.error('Configuration error:', error instanceof Error ? error.message : String(error));
+      console.error(
+        "Configuration error:",
+        error instanceof Error ? error.message : String(error),
+      );
       process.exit(1);
     }
   });
 
 // Add version command
 program
-  .command('version')
-  .description('Show version information')
+  .command("version")
+  .description("Show version information")
   .action(() => {
     console.log(`Stampchain MCP Server v${packageJson.version}`);
     console.log(`Node.js ${process.version}`);
@@ -220,9 +232,9 @@ program
 
 // Add tools command
 program
-  .command('tools')
-  .description('List available tools')
-  .option('-c, --config <file>', 'Configuration file path')
+  .command("tools")
+  .description("List available tools")
+  .option("-c, --config <file>", "Configuration file path")
   .action(async (options) => {
     try {
       config = loadConfiguration({ configFile: options.config });
@@ -241,8 +253,8 @@ program
         }
       }
 
-      console.log('\nAvailable Tools:');
-      console.log('================');
+      console.log("\nAvailable Tools:");
+      console.log("================");
 
       for (const category of toolRegistry.getCategories()) {
         console.log(`\n${category}:`);
@@ -255,7 +267,10 @@ program
 
       console.log(`\nTotal: ${toolRegistry.getStats().totalTools} tools`);
     } catch (error) {
-      console.error('Error listing tools:', error instanceof Error ? error.message : String(error));
+      console.error(
+        "Error listing tools:",
+        error instanceof Error ? error.message : String(error),
+      );
       process.exit(1);
     }
   });
@@ -266,5 +281,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 }
 
 // Export for programmatic usage
-export { StampchainServer } from './server.js';
-export type { StampchainServerOptions, ServerStats, ServerEvents } from './server.js';
+export { StampchainServer } from "./server.js";
+export type {
+  StampchainServerOptions,
+  ServerStats,
+  ServerEvents,
+} from "./server.js";

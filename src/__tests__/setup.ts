@@ -3,7 +3,7 @@
  * This file runs before each test to set up the testing environment
  */
 
-import { vi } from 'vitest';
+import { vi } from "vitest";
 
 // Mock console methods to reduce noise during tests
 global.console = {
@@ -16,11 +16,11 @@ global.console = {
 };
 
 // Set test environment variables
-process.env.NODE_ENV = 'test';
-process.env.STAMPCHAIN_LOG_LEVEL = 'error'; // Suppress logs during tests
+process.env.NODE_ENV = "test";
+process.env.STAMPCHAIN_LOG_LEVEL = "error"; // Suppress logs during tests
 
 // Mock axios and axios-retry
-vi.mock('axios', () => ({
+vi.mock("axios", () => ({
   default: {
     create: vi.fn(() => ({
       get: vi.fn(),
@@ -50,7 +50,13 @@ vi.mock('axios', () => ({
     })),
   },
   AxiosError: class AxiosError extends Error {
-    constructor(message: string, code?: string, config?: any, request?: any, response?: any) {
+    constructor(
+      message: string,
+      code?: string,
+      config?: any,
+      request?: any,
+      response?: any,
+    ) {
       super(message);
       this.code = code;
       this.config = config;
@@ -60,13 +66,13 @@ vi.mock('axios', () => ({
   },
 }));
 
-vi.mock('axios-retry', () => ({
+vi.mock("axios-retry", () => ({
   default: vi.fn(),
   isNetworkOrIdempotentRequestError: vi.fn(() => false),
 }));
 
 // Create a mock for the MCP SDK
-vi.mock('@modelcontextprotocol/sdk/server/index.js', () => ({
+vi.mock("@modelcontextprotocol/sdk/server/index.js", () => ({
   Server: vi.fn().mockImplementation(() => ({
     setRequestHandler: vi.fn(),
     connect: vi.fn(),
@@ -74,11 +80,11 @@ vi.mock('@modelcontextprotocol/sdk/server/index.js', () => ({
   })),
 }));
 
-vi.mock('@modelcontextprotocol/sdk/server/stdio.js', () => ({
+vi.mock("@modelcontextprotocol/sdk/server/stdio.js", () => ({
   StdioServerTransport: vi.fn().mockImplementation(() => ({})),
 }));
 
-vi.mock('@modelcontextprotocol/sdk/types.js', () => ({
+vi.mock("@modelcontextprotocol/sdk/types.js", () => ({
   CallToolRequestSchema: { parse: vi.fn() },
   ListToolsRequestSchema: { parse: vi.fn() },
 }));

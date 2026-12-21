@@ -3,27 +3,27 @@
  * Defines the contract that all MCP tools must implement
  */
 
-import { z } from 'zod';
-import type { Tool as MCPTool } from '@modelcontextprotocol/sdk/types.js';
-import type { Stamp, StampQueryParams } from '../api/types.js';
-import type { Logger } from '../utils/logger.js';
+import { z } from "zod";
+import type { Tool as MCPTool } from "@modelcontextprotocol/sdk/types.js";
+import type { Stamp, StampQueryParams } from "../api/types.js";
+import type { Logger } from "../utils/logger.js";
 
 /**
  * Tool response content types matching MCP protocol
  */
 export interface TextContent {
-  type: 'text';
+  type: "text";
   text: string;
 }
 
 export interface ImageContent {
-  type: 'image';
+  type: "image";
   data: string; // base64 encoded image data
   mimeType: string;
 }
 
 export interface ResourceContent {
-  type: 'resource';
+  type: "resource";
   resource: {
     uri: string;
     mimeType?: string;
@@ -94,7 +94,7 @@ export interface ITool<TInput = unknown, TOutput = TInput> {
   description: string;
 
   /** JSON Schema for input validation (compatible with MCP) */
-  inputSchema: MCPTool['inputSchema'];
+  inputSchema: MCPTool["inputSchema"];
 
   /** Zod schema for runtime validation */
   schema: z.ZodSchema<TOutput, z.ZodTypeDef, TInput>;
@@ -118,18 +118,18 @@ export interface ITool<TInput = unknown, TOutput = TInput> {
  * @returns True if the object is a valid ITool implementation
  */
 export function isTool(obj: unknown): obj is ITool {
-  if (!obj || typeof obj !== 'object') {
+  if (!obj || typeof obj !== "object") {
     return false;
   }
 
   const tool = obj as Record<string, unknown>;
 
   return (
-    typeof tool.name === 'string' &&
-    typeof tool.description === 'string' &&
-    typeof tool.inputSchema === 'object' &&
+    typeof tool.name === "string" &&
+    typeof tool.description === "string" &&
+    typeof tool.inputSchema === "object" &&
     tool.inputSchema !== null &&
-    typeof tool.execute === 'function' &&
+    typeof tool.execute === "function" &&
     tool.schema instanceof z.ZodSchema
   );
 }
@@ -140,7 +140,7 @@ export function isTool(obj: unknown): obj is ITool {
  * @returns True if the response is valid
  */
 export function isToolResponse(response: unknown): response is ToolResponse {
-  if (!response || typeof response !== 'object') {
+  if (!response || typeof response !== "object") {
     return false;
   }
 
@@ -151,7 +151,7 @@ export function isToolResponse(response: unknown): response is ToolResponse {
   }
 
   return res.content.every((item: unknown) => {
-    if (!item || typeof item !== 'object') {
+    if (!item || typeof item !== "object") {
       return false;
     }
 
@@ -159,15 +159,18 @@ export function isToolResponse(response: unknown): response is ToolResponse {
     const type = content.type;
 
     switch (type) {
-      case 'text':
-        return typeof content.text === 'string';
-      case 'image':
-        return typeof content.data === 'string' && typeof content.mimeType === 'string';
-      case 'resource':
+      case "text":
+        return typeof content.text === "string";
+      case "image":
         return (
-          typeof content.resource === 'object' &&
+          typeof content.data === "string" &&
+          typeof content.mimeType === "string"
+        );
+      case "resource":
+        return (
+          typeof content.resource === "object" &&
           content.resource !== null &&
-          typeof (content.resource as Record<string, unknown>).uri === 'string'
+          typeof (content.resource as Record<string, unknown>).uri === "string"
         );
       default:
         return false;
@@ -183,7 +186,7 @@ export function isToolResponse(response: unknown): response is ToolResponse {
  */
 export function textResponse(text: string, isError = false): ToolResponse {
   return {
-    content: [{ type: 'text', text }],
+    content: [{ type: "text", text }],
     isError,
   };
 }
@@ -196,7 +199,7 @@ export function textResponse(text: string, isError = false): ToolResponse {
  */
 export function imageResponse(data: string, mimeType: string): ToolResponse {
   return {
-    content: [{ type: 'image', data, mimeType }],
+    content: [{ type: "image", data, mimeType }],
   };
 }
 
@@ -208,12 +211,12 @@ export function imageResponse(data: string, mimeType: string): ToolResponse {
  */
 export function resourceResponse(
   uri: string,
-  options?: { mimeType?: string; text?: string }
+  options?: { mimeType?: string; text?: string },
 ): ToolResponse {
   return {
     content: [
       {
-        type: 'resource',
+        type: "resource",
         resource: {
           uri,
           ...options,
@@ -244,7 +247,7 @@ export abstract class BaseTool<TInput = unknown, TOutput = TInput>
 {
   public abstract readonly name: string;
   public abstract readonly description: string;
-  public abstract readonly inputSchema: MCPTool['inputSchema'];
+  public abstract readonly inputSchema: MCPTool["inputSchema"];
   public abstract readonly schema: z.ZodSchema<TOutput, z.ZodTypeDef, TInput>;
   public readonly metadata?: ToolMetadata;
 
@@ -265,5 +268,8 @@ export abstract class BaseTool<TInput = unknown, TOutput = TInput>
   /**
    * Abstract execute method that must be implemented by subclasses
    */
-  public abstract execute(params: TOutput, context?: ToolContext): Promise<ToolResponse>;
+  public abstract execute(
+    params: TOutput,
+    context?: ToolContext,
+  ): Promise<ToolResponse>;
 }

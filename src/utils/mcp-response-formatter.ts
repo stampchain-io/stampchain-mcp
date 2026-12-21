@@ -3,14 +3,14 @@
  * Provides utilities for formatting tool responses and error handling
  */
 
-import { McpError, ErrorCode } from '@modelcontextprotocol/sdk/types.js';
-import type { ToolResponse, ToolContent } from '../interfaces/tool.js';
-import { textResponse, multiResponse } from '../interfaces/tool.js';
-import type { StandardErrorContext } from './error-context.js';
-import { MCPError, ValidationError, ToolExecutionError } from './errors.js';
-import { createLogger } from './logger.js';
+import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
+import type { ToolResponse, ToolContent } from "../interfaces/tool.js";
+import { textResponse, multiResponse } from "../interfaces/tool.js";
+import type { StandardErrorContext } from "./error-context.js";
+import { MCPError, ValidationError, ToolExecutionError } from "./errors.js";
+import { createLogger } from "./logger.js";
 
-const logger = createLogger('MCPResponseFormatter');
+const logger = createLogger("MCPResponseFormatter");
 
 /**
  * MCP-compliant error response configuration
@@ -30,8 +30,8 @@ export interface MCPErrorResponseConfig {
  * Default configuration for MCP error responses
  */
 const DEFAULT_ERROR_CONFIG: MCPErrorResponseConfig = {
-  includeContext: process.env.NODE_ENV === 'development',
-  includeStackTrace: process.env.NODE_ENV === 'development',
+  includeContext: process.env.NODE_ENV === "development",
+  includeStackTrace: process.env.NODE_ENV === "development",
   maxMessageLength: 1000,
   autoLog: true,
 };
@@ -52,7 +52,7 @@ export class MCPResponseFormatter {
    */
   public createErrorResponse(
     error: unknown,
-    context: StandardErrorContext
+    context: StandardErrorContext,
   ): { mcpError: McpError; toolResponse: ToolResponse } {
     // Convert to our internal error format first
     const internalError = this.convertToInternalError(error, context);
@@ -82,27 +82,27 @@ export class MCPResponseFormatter {
    */
   private mapToMCPErrorCode(error: MCPError): ErrorCode {
     switch (error.constructor.name) {
-      case 'ValidationError':
+      case "ValidationError":
         return ErrorCode.InvalidParams;
 
-      case 'ResourceNotFoundError':
+      case "ResourceNotFoundError":
         return ErrorCode.InvalidParams; // Resource not found is typically a parameter issue
 
-      case 'AuthenticationError':
+      case "AuthenticationError":
         return ErrorCode.InvalidRequest; // Authentication issues are request-level problems
 
-      case 'RateLimitError':
+      case "RateLimitError":
         return ErrorCode.InternalError; // Rate limiting is a server-side concern
 
-      case 'NetworkError':
-      case 'TimeoutError':
-      case 'StampchainAPIError':
+      case "NetworkError":
+      case "TimeoutError":
+      case "StampchainAPIError":
         return ErrorCode.InternalError; // External service issues are internal from MCP perspective
 
-      case 'ToolExecutionError':
+      case "ToolExecutionError":
         return ErrorCode.InternalError; // Tool execution failures are internal errors
 
-      case 'ProtocolError':
+      case "ProtocolError":
         return ErrorCode.InvalidRequest; // Protocol violations are request issues
 
       default:
@@ -113,7 +113,10 @@ export class MCPResponseFormatter {
   /**
    * Formats error message according to MCP standards
    */
-  private formatErrorMessage(error: MCPError, context: StandardErrorContext): string {
+  private formatErrorMessage(
+    error: MCPError,
+    context: StandardErrorContext,
+  ): string {
     let message = error.message;
 
     // Add context information if configured
@@ -124,7 +127,7 @@ export class MCPResponseFormatter {
         `Severity: ${context.severity}`,
         `Retryable: ${context.retryable}`,
         `Timestamp: ${context.timestamp}`,
-      ].join(' | ');
+      ].join(" | ");
 
       message = `${message}\n\nContext: ${contextInfo}`;
     }
@@ -135,7 +138,7 @@ export class MCPResponseFormatter {
     }
 
     // Add error data if available
-    if (error.data && typeof error.data === 'object') {
+    if (error.data && typeof error.data === "object") {
       try {
         const dataStr = JSON.stringify(error.data, null, 2);
         message = `${message}\n\nError Details:\n${dataStr}`;
@@ -146,7 +149,7 @@ export class MCPResponseFormatter {
 
     // Truncate if too long
     if (message.length > this.config.maxMessageLength) {
-      message = message.substring(0, this.config.maxMessageLength - 3) + '...';
+      message = message.substring(0, this.config.maxMessageLength - 3) + "...";
     }
 
     return message;
@@ -155,7 +158,10 @@ export class MCPResponseFormatter {
   /**
    * Creates a tool response for error cases
    */
-  private createToolErrorResponse(error: MCPError, context: StandardErrorContext): ToolResponse {
+  private createToolErrorResponse(
+    error: MCPError,
+    context: StandardErrorContext,
+  ): ToolResponse {
     const errorSummary: Record<string, unknown> = {
       error: error.constructor.name,
       message: error.message,
@@ -172,7 +178,7 @@ export class MCPResponseFormatter {
 
     const content: ToolContent[] = [
       {
-        type: 'text',
+        type: "text",
         text: `❌ Error: ${error.message}`,
       },
     ];
@@ -180,7 +186,7 @@ export class MCPResponseFormatter {
     // Add detailed error information if configured
     if (this.config.includeContext) {
       content.push({
-        type: 'text',
+        type: "text",
         text: `\n📊 Error Details:\n${JSON.stringify(errorSummary, null, 2)}`,
       });
     }
@@ -199,7 +205,10 @@ export class MCPResponseFormatter {
   /**
    * Converts unknown error to internal MCPError
    */
-  private convertToInternalError(error: unknown, context: StandardErrorContext): MCPError {
+  private convertToInternalError(
+    error: unknown,
+    context: StandardErrorContext,
+  ): MCPError {
     if (error instanceof MCPError) {
       return error;
     }
@@ -208,21 +217,25 @@ export class MCPResponseFormatter {
       return new ToolExecutionError(
         `${context.toolName} failed during ${context.operation}: ${error.message}`,
         context.toolName,
-        error
+        error,
       );
     }
 
     return new ToolExecutionError(
       `${context.toolName} failed during ${context.operation}: Unknown error`,
       context.toolName,
-      error
+      error,
     );
   }
 
   /**
    * Logs error with proper context
    */
-  private logError(error: MCPError, context: StandardErrorContext, mcpError: McpError): void {
+  private logError(
+    error: MCPError,
+    context: StandardErrorContext,
+    mcpError: McpError,
+  ): void {
     const logData: Record<string, unknown> = {
       tool: context.toolName,
       operation: context.operation,
@@ -269,7 +282,7 @@ export const defaultResponseFormatter = new MCPResponseFormatter();
  */
 export function createMCPErrorResponse(
   error: unknown,
-  context: StandardErrorContext
+  context: StandardErrorContext,
 ): { mcpError: McpError; toolResponse: ToolResponse } {
   return defaultResponseFormatter.createErrorResponse(error, context);
 }
@@ -277,8 +290,14 @@ export function createMCPErrorResponse(
 /**
  * Convenience function for throwing MCP-compliant errors
  */
-export function throwMCPCompliantError(error: unknown, context: StandardErrorContext): never {
-  const { mcpError } = defaultResponseFormatter.createErrorResponse(error, context);
+export function throwMCPCompliantError(
+  error: unknown,
+  context: StandardErrorContext,
+): never {
+  const { mcpError } = defaultResponseFormatter.createErrorResponse(
+    error,
+    context,
+  );
   throw mcpError;
 }
 
@@ -287,11 +306,11 @@ export function throwMCPCompliantError(error: unknown, context: StandardErrorCon
  */
 export function createSuccessResponse(
   content: string | ToolContent[],
-  meta?: Record<string, unknown>
+  meta?: Record<string, unknown>,
 ): ToolResponse {
-  if (typeof content === 'string') {
+  if (typeof content === "string") {
     const response: ToolResponse = {
-      content: [{ type: 'text', text: content }],
+      content: [{ type: "text", text: content }],
       isError: false,
       _meta: {
         mcpCompliant: true,
@@ -331,23 +350,26 @@ export function validateMCPResponse(response: ToolResponse): boolean {
 
   // Check content items
   for (const item of response.content) {
-    if (!item.type || typeof item.type !== 'string') {
+    if (!item.type || typeof item.type !== "string") {
       return false;
     }
 
     switch (item.type) {
-      case 'text':
-        if (typeof (item as any).text !== 'string') {
+      case "text":
+        if (typeof (item as any).text !== "string") {
           return false;
         }
         break;
-      case 'image':
-        if (typeof (item as any).data !== 'string' || typeof (item as any).mimeType !== 'string') {
+      case "image":
+        if (
+          typeof (item as any).data !== "string" ||
+          typeof (item as any).mimeType !== "string"
+        ) {
           return false;
         }
         break;
-      case 'resource':
-        if (typeof (item as any).resource !== 'object') {
+      case "resource":
+        if (typeof (item as any).resource !== "object") {
           return false;
         }
         break;

@@ -31,7 +31,7 @@ export interface StampMarketData {
   lastSaleBtcAmount: number | null;
   lastSaleDispenserTxHash: string | null;
   lastSaleBlockIndex: number | null;
-  activityLevel: 'HOT' | 'WARM' | 'COOL' | 'DORMANT' | 'COLD';
+  activityLevel: "HOT" | "WARM" | "COOL" | "DORMANT" | "COLD";
   lastActivityTime: number | null; // Unix timestamp
   floorPriceUSD: number | null;
   recentSalePriceUSD: number | null;
@@ -48,7 +48,7 @@ export interface DispenserInfo {
 }
 
 // Cache status types for v2.3
-export type CacheStatus = 'fresh' | 'stale' | 'expired';
+export type CacheStatus = "fresh" | "stale" | "expired";
 
 // Stamp list metadata for v2.3
 export interface StampListMetadata {
@@ -110,7 +110,7 @@ export interface Stamp {
   block_time: string; // ISO datetime string
   tx_hash: string;
   tx_index: number;
-  ident: 'STAMP' | 'SRC-20' | 'SRC-721';
+  ident: "STAMP" | "SRC-20" | "SRC-721";
   stamp_hash: string;
   file_hash: string;
   stamp_base64?: string; // Optional in individual responses
@@ -227,7 +227,7 @@ export interface StampQueryParams {
   cpid?: string;
   is_btc_stamp?: boolean;
   is_cursed?: boolean;
-  sort_order?: 'ASC' | 'DESC';
+  sort_order?: "ASC" | "DESC";
   page?: number;
   page_size?: number;
   limit?: number;
@@ -237,7 +237,7 @@ export interface StampQueryParams {
   // v2.3: Market data filtering
   min_floor_price?: number;
   max_floor_price?: number;
-  activity_level?: 'HOT' | 'WARM' | 'COOL' | 'DORMANT' | 'COLD';
+  activity_level?: "HOT" | "WARM" | "COOL" | "DORMANT" | "COLD";
   include_market_data?: boolean;
   include_dispenser_info?: boolean;
 }
@@ -245,8 +245,8 @@ export interface StampQueryParams {
 export interface CollectionQueryParams {
   query?: string;
   creator?: string;
-  sort_by?: 'created_at' | 'stamp_count' | 'name';
-  sort_order?: 'ASC' | 'DESC';
+  sort_by?: "created_at" | "stamp_count" | "name";
+  sort_order?: "ASC" | "DESC";
   page?: number;
   page_size?: number;
   // v2.3: Enhanced filtering
@@ -259,8 +259,8 @@ export interface CollectionQueryParams {
 export interface TokenQueryParams {
   query?: string;
   deployer?: string;
-  sort_by?: 'deploy_timestamp' | 'holders' | 'percent_minted';
-  sort_order?: 'ASC' | 'DESC';
+  sort_by?: "deploy_timestamp" | "holders" | "percent_minted";
+  sort_order?: "ASC" | "DESC";
   page?: number;
   page_size?: number;
   // v2.3: Enhanced filtering
@@ -277,13 +277,13 @@ export interface RecentSalesQueryParams {
   fullDetails?: boolean; // Enable enhanced transaction information
   page?: number;
   page_size?: number;
-  sort_order?: 'ASC' | 'DESC';
+  sort_order?: "ASC" | "DESC";
 }
 
 // v2.3: Market data query parameters
 export interface MarketDataQueryParams {
   stamp_id?: number;
-  activity_level?: 'HOT' | 'WARM' | 'COOL' | 'DORMANT' | 'COLD';
+  activity_level?: "HOT" | "WARM" | "COOL" | "DORMANT" | "COLD";
   min_floor_price?: number;
   max_floor_price?: number;
   include_volume_data?: boolean;

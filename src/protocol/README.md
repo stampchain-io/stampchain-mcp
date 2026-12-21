@@ -83,9 +83,9 @@ const middleware = new MiddlewareManager(config);
 
 // Add custom middleware
 middleware.use(async (request, next) => {
-  console.log('Before request:', request.method);
+  console.log("Before request:", request.method);
   const result = await next();
-  console.log('After request');
+  console.log("After request");
   return result;
 });
 ```
@@ -110,12 +110,12 @@ const connectionHandler = new ConnectionHandler({
 });
 
 // Listen to connection events
-connectionHandler.on('connect', (info) => {
-  console.log('New connection:', info.id);
+connectionHandler.on("connect", (info) => {
+  console.log("New connection:", info.id);
 });
 
-connectionHandler.on('disconnect', (id) => {
-  console.log('Connection closed:', id);
+connectionHandler.on("disconnect", (id) => {
+  console.log("Connection closed:", id);
 });
 ```
 
@@ -132,12 +132,12 @@ connectionHandler.on('disconnect', (id) => {
 Here's how the protocol components work together:
 
 ```typescript
-import { ProtocolManager } from './protocol/index.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { createAllTools, toolMetadata } from './tools/index.js';
-import { ToolRegistry } from './tools/registry.js';
-import { StampchainClient } from './api/stampchain-client.js';
-import { loadConfiguration } from './config/index.js';
+import { ProtocolManager } from "./protocol/index.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { createAllTools, toolMetadata } from "./tools/index.js";
+import { ToolRegistry } from "./tools/registry.js";
+import { StampchainClient } from "./api/stampchain-client.js";
+import { loadConfiguration } from "./config/index.js";
 
 // Load configuration
 const config = loadConfiguration();
@@ -154,7 +154,7 @@ for (const [category, metadata] of Object.entries(toolMetadata)) {
     if (tool) {
       toolRegistry.register(tool, {
         category: metadata.category,
-        version: '1.0.0',
+        version: "1.0.0",
       });
     }
   }
@@ -179,7 +179,7 @@ await protocolManager.connect(transport);
 Create custom middleware for specific needs:
 
 ```typescript
-import type { Middleware } from './protocol/middleware.js';
+import type { Middleware } from "./protocol/middleware.js";
 
 // Authentication middleware
 const authMiddleware: Middleware = async (request, next) => {
@@ -187,7 +187,7 @@ const authMiddleware: Middleware = async (request, next) => {
   const token = request.params?.auth;
 
   if (!isValidToken(token)) {
-    throw new McpError(ErrorCode.InvalidRequest, 'Authentication required');
+    throw new McpError(ErrorCode.InvalidRequest, "Authentication required");
   }
 
   // Continue to next middleware
@@ -197,8 +197,8 @@ const authMiddleware: Middleware = async (request, next) => {
 // Caching middleware
 const cacheMiddleware: Middleware = async (request, next) => {
   // Check cache for GET-like operations
-  if (request.method === 'tools/list') {
-    const cached = cache.get('tools-list');
+  if (request.method === "tools/list") {
+    const cached = cache.get("tools-list");
     if (cached) {
       return cached;
     }
@@ -208,8 +208,8 @@ const cacheMiddleware: Middleware = async (request, next) => {
   const result = await next();
 
   // Cache result
-  if (request.method === 'tools/list') {
-    cache.set('tools-list', result, 60000); // Cache for 1 minute
+  if (request.method === "tools/list") {
+    cache.set("tools-list", result, 60000); // Cache for 1 minute
   }
 
   return result;
@@ -263,10 +263,10 @@ Monitor protocol statistics:
 
 ```typescript
 const stats = protocolManager.getStats();
-console.log('Protocol stats:', stats);
+console.log("Protocol stats:", stats);
 
 const connectionStats = connectionHandler.getStats();
-console.log('Connection stats:', connectionStats);
+console.log("Connection stats:", connectionStats);
 ```
 
 ## Future Enhancements
