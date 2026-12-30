@@ -25,6 +25,9 @@ import type {
   TokenListResponse,
   BlockResponse,
   BalanceResponse,
+  BalanceQueryParams,
+  Src20BalanceListResponse,
+  Src20TokenBalanceResponse,
   APIErrorResponse,
   StampQueryParams,
   CollectionQueryParams,
@@ -539,11 +542,15 @@ export class StampchainClient {
   }
 
   /**
-   * Get stamps owned by a specific address
+   * Get stamps, SRC-20 balances and BTC info for an address
    */
-  async getBalance(address: string): Promise<BalanceResponse> {
+  async getBalance(
+    address: string,
+    params: BalanceQueryParams = {},
+  ): Promise<BalanceResponse> {
     const response = await this.client.get<BalanceResponse>(
-      `/balance/${address}`,
+      `/balance/${encodeURIComponent(address)}`,
+      { params },
     );
     return response.data;
   }
@@ -551,11 +558,14 @@ export class StampchainClient {
   /**
    * Get SRC-20 token balances for a specific address
    */
-  async getSrc20Balance(address: string): Promise<{
-    address: string;
-    balances: Array<{ tick: string; amt: string; block_time: string }>;
-  }> {
-    const response = await this.client.get(`/src20/balance/${address}`);
+  async getSrc20Balance(
+    address: string,
+    params: BalanceQueryParams = {},
+  ): Promise<Src20BalanceListResponse> {
+    const response = await this.client.get<Src20BalanceListResponse>(
+      `/src20/balance/${encodeURIComponent(address)}`,
+      { params },
+    );
     return response.data;
   }
 
@@ -565,13 +575,10 @@ export class StampchainClient {
   async getSrc20TokenBalance(
     address: string,
     tick: string,
-  ): Promise<{
-    address: string;
-    tick: string;
-    amt: string;
-    block_time: string;
-  }> {
-    const response = await this.client.get(`/src20/balance/${address}/${tick}`);
+  ): Promise<Src20TokenBalanceResponse> {
+    const response = await this.client.get<Src20TokenBalanceResponse>(
+      `/src20/balance/${encodeURIComponent(address)}/${encodeURIComponent(tick)}`,
+    );
     return response.data;
   }
 
