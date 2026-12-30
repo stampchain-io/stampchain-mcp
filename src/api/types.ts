@@ -203,12 +203,84 @@ export interface BlockResponse {
   stamp_count: number;
 }
 
-// Balance related types
-export interface BalanceResponse {
+// Balance related types (shapes of /balance/{address} and /src20/balance/...)
+
+/** BTC info block returned by /balance/{address} */
+export interface BtcBalanceInfo {
   address: string;
-  stamps: StampResponse[];
-  stamp_count: number;
-  collections: string[];
+  balance: number;
+  txCount: number;
+  unconfirmedBalance: number;
+  unconfirmedTxCount: number;
+}
+
+/** One stamp held by an address */
+export interface StampBalance {
+  stamp: number | null;
+  cpid: string;
+  tx_hash?: string;
+  stamp_url?: string;
+  stamp_mimetype?: string;
+  ident?: string;
+  creator?: string;
+  creator_name?: string | null;
+  divisible?: number | boolean;
+  supply?: number | null;
+  locked?: number | boolean | null;
+  balance?: number | string | null;
+  address?: string;
+  unbound_quantity?: number;
+  [key: string]: unknown;
+}
+
+/** One SRC-20 balance row */
+export interface Src20Balance {
+  address: string;
+  p?: string;
+  tick: string;
+  amt: number | string;
+  block_time?: string;
+  last_update?: number;
+  deploy_tx?: string;
+  deploy_img?: string;
+  stamp_url?: string;
+  [key: string]: unknown;
+}
+
+/** Response of /balance/{address} */
+export interface BalanceResponse {
+  page: number;
+  limit: number;
+  totalPages?: number;
+  total: number;
+  last_block?: number;
+  btc: BtcBalanceInfo;
+  data: {
+    stamps: StampBalance[];
+    src20: Src20Balance[];
+  };
+}
+
+/** Response of /src20/balance/{address} */
+export interface Src20BalanceListResponse {
+  page?: number;
+  limit?: number;
+  totalPages?: number;
+  total?: number;
+  last_block?: number;
+  data: Src20Balance[];
+}
+
+/** Response of /src20/balance/{address}/{tick} */
+export interface Src20TokenBalanceResponse {
+  last_block?: number;
+  data: Src20Balance | null;
+}
+
+/** Paging options passed to the balance endpoints as query params */
+export interface BalanceQueryParams {
+  page?: number;
+  limit?: number;
 }
 
 // API Error response

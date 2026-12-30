@@ -17,7 +17,6 @@ import {
   type GetBlockStampsParams,
   type GetSrc20BalanceParams,
 } from "../schemas/balance.js";
-import { formatStamp } from "../utils/formatters.js";
 
 /**
  * Tool for retrieving stamps owned by a Bitcoin address
@@ -29,7 +28,7 @@ export class GetBalanceTool extends BaseTool<
   public readonly name = "get_balance";
 
   public readonly description =
-    "Retrieve all Bitcoin stamps owned by a specific address, including stamp count and collection membership";
+    "Retrieve the stamps, SRC-20 token balances and BTC balance held by a specific Bitcoin address";
 
   public readonly inputSchema: MCPTool["inputSchema"] = {
     type: "object",
@@ -82,6 +81,7 @@ export class GetBalanceTool extends BaseTool<
 
       const balanceData = await this.apiClient.getBalance(
         validatedParams.address,
+        { page: validatedParams.page, limit: validatedParams.page_size },
       );
 
       if (!balanceData) {
@@ -90,46 +90,52 @@ export class GetBalanceTool extends BaseTool<
         );
       }
 
-      const lines = [
-        `Address: ${balanceData.address}`,
-        `Total Stamps: ${balanceData.stamp_count}`,
-        "---",
-      ];
+      const stamps = balanceData.data?.stamps ?? [];
+      const src20 = balanceData.data?.src20 ?? [];
+      const btc = balanceData.btc;
+      const page = balanceData.page ?? validatedParams.page;
+      const limit = balanceData.limit ?? validatedParams.page_size;
 
-      if (balanceData.collections && balanceData.collections.length > 0) {
-        lines.push(`Collections: ${balanceData.collections.join(", ")}`);
-        lines.push("");
+      const lines = [`Address: ${btc?.address ?? validatedParams.address}`];
+      if (btc) {
+        lines.push(`BTC Balance: ${btc.balance} BTC`);
+        if (btc.unconfirmedBalance) {
+          lines.push(`Unconfirmed: ${btc.unconfirmedBalance} BTC`);
+        }
       }
+      lines.push(`Total Items (stamps + SRC-20): ${balanceData.total ?? 0}`);
+      lines.push("---");
 
-      // Show stamp details
-      if (balanceData.stamps && balanceData.stamps.length > 0) {
+      if (stamps.length > 0) {
         lines.push("Stamp Holdings:");
-        lines.push("---");
-
-        const startIdx = (validatedParams.page - 1) * validatedParams.page_size;
-        const endIdx = startIdx + validatedParams.page_size;
-        const pageStamps = balanceData.stamps.slice(startIdx, endIdx);
-
-        pageStamps.forEach((stampData, index) => {
-          const stamp = stampData.data?.stamp || stampData;
+        stamps.forEach((stamp, index) => {
           lines.push(
-            `\n${startIdx + index + 1}. Stamp #${stamp.stamp || "N/A"}`,
+            `\n${(page - 1) * limit + index + 1}. Stamp #${stamp.stamp ?? "N/A"}`,
           );
           lines.push(`   CPID: ${stamp.cpid || "N/A"}`);
-          lines.push(`   Type: ${stamp.ident || "N/A"}`);
-          if (stamp.floorPrice) {
-            lines.push(`   Floor Price: ${stamp.floorPrice} BTC`);
+          if (stamp.ident) {
+            lines.push(`   Type: ${stamp.ident}`);
+          }
+          if (stamp.balance !== undefined && stamp.balance !== null) {
+            lines.push(`   Quantity: ${stamp.balance}`);
           }
         });
-
-        const totalPages = Math.ceil(
-          balanceData.stamps.length / validatedParams.page_size,
-        );
-        if (totalPages > 1) {
-          lines.push(`\nPage ${validatedParams.page} of ${totalPages}`);
-        }
       } else {
-        lines.push("No stamps found for this address.");
+        lines.push("No stamps found on this page.");
+      }
+
+      if (src20.length > 0) {
+        lines.push("\nSRC-20 Balances:");
+        src20.forEach((token, index) => {
+          lines.push(`${index + 1}. ${token.tick}: ${token.amt}`);
+        });
+      }
+
+      const totalPages =
+        balanceData.totalPages ??
+        Math.ceil((balanceData.total ?? 0) / Math.max(limit, 1));
+      if (totalPages > 1) {
+        lines.push(`\nPage ${page} of ${totalPages}`);
       }
 
       return multiResponse(
@@ -291,6 +297,19 @@ export class GetSrc20BalanceTool extends BaseTool<
         type: "string",
         description: "Optional: specific token ticker to check balance for",
       },
+      page: {
+        type: "number",
+        description: "Page number (ignored when tick is given)",
+        minimum: 1,
+        default: 1,
+      },
+      page_size: {
+        type: "number",
+        description: "Items per page (ignored when tick is given)",
+        minimum: 1,
+        maximum: 100,
+        default: 20,
+      },
     },
     required: ["address"],
   };
@@ -322,60 +341,77 @@ export class GetSrc20BalanceTool extends BaseTool<
 
       if (validatedParams.tick) {
         // Get balance for specific token
-        const tokenBalance = await this.apiClient.getSrc20TokenBalance(
+        const tokenResponse = await this.apiClient.getSrc20TokenBalance(
           validatedParams.address,
           validatedParams.tick,
         );
+        const tokenBalance = tokenResponse?.data;
 
-        const lines = [
-          `SRC-20 Balance for ${validatedParams.address}`,
-          "---",
-          `Token: ${tokenBalance.tick}`,
-          `Amount: ${tokenBalance.amt}`,
-          `Last Updated: ${new Date(tokenBalance.block_time).toLocaleString()}`,
-        ];
-
-        return multiResponse(
-          { type: "text", text: lines.join("\n") },
-          {
-            type: "text",
-            text: `\n\nRaw Data:\n${JSON.stringify(tokenBalance, null, 2)}`,
-          },
-        );
-      } else {
-        // Get all SRC-20 balances
-        const balanceData = await this.apiClient.getSrc20Balance(
-          validatedParams.address,
-        );
-
-        if (
-          !balanceData ||
-          !balanceData.balances ||
-          balanceData.balances.length === 0
-        ) {
+        if (!tokenBalance) {
           return textResponse(
-            `No SRC-20 token balances found for address ${validatedParams.address}`,
+            `No ${validatedParams.tick} balance found for address ${validatedParams.address}`,
           );
         }
 
         const lines = [
-          `SRC-20 Balances for ${balanceData.address}`,
-          `Total Tokens: ${balanceData.balances.length}`,
+          `SRC-20 Balance for ${tokenBalance.address ?? validatedParams.address}`,
           "---",
+          `Token: ${tokenBalance.tick}`,
+          `Amount: ${tokenBalance.amt}`,
         ];
-
-        balanceData.balances.forEach((balance, index) => {
-          lines.push(`${index + 1}. ${balance.tick}: ${balance.amt}`);
-        });
+        if (tokenBalance.block_time) {
+          lines.push(
+            `Last Updated: ${new Date(tokenBalance.block_time).toLocaleString()}`,
+          );
+        }
 
         return multiResponse(
           { type: "text", text: lines.join("\n") },
           {
             type: "text",
-            text: `\n\nRaw Data:\n${JSON.stringify(balanceData, null, 2)}`,
+            text: `\n\nRaw Data:\n${JSON.stringify(tokenResponse, null, 2)}`,
           },
         );
       }
+
+      // Get all SRC-20 balances
+      const balanceData = await this.apiClient.getSrc20Balance(
+        validatedParams.address,
+        { page: validatedParams.page, limit: validatedParams.page_size },
+      );
+      const balances = balanceData?.data ?? [];
+
+      if (balances.length === 0) {
+        return textResponse(
+          `No SRC-20 token balances found for address ${validatedParams.address}`,
+        );
+      }
+
+      const lines = [
+        `SRC-20 Balances for ${validatedParams.address}`,
+        `Total Tokens: ${balanceData.total ?? balances.length}`,
+        "---",
+      ];
+
+      const page = balanceData.page ?? validatedParams.page;
+      const limit = balanceData.limit ?? validatedParams.page_size;
+      balances.forEach((balance, index) => {
+        lines.push(
+          `${(page - 1) * limit + index + 1}. ${balance.tick}: ${balance.amt}`,
+        );
+      });
+
+      if (balanceData.totalPages && balanceData.totalPages > 1) {
+        lines.push(`\nPage ${page} of ${balanceData.totalPages}`);
+      }
+
+      return multiResponse(
+        { type: "text", text: lines.join("\n") },
+        {
+          type: "text",
+          text: `\n\nRaw Data:\n${JSON.stringify(balanceData, null, 2)}`,
+        },
+      );
     } catch (error) {
       context?.logger?.error("Error executing get_src20_balance tool", {
         error,
